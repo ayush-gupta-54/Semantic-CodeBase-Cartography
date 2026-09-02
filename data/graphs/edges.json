@@ -1,0 +1,57 @@
+[
+  {
+    "source": "module:auth",
+    "target": "function:database.get_user",
+    "relation": "imports"
+  },
+  {
+    "source": "module:auth",
+    "target": "function:auth.verify_password",
+    "relation": "contains"
+  },
+  {
+    "source": "module:auth",
+    "target": "function:auth.authenticate",
+    "relation": "contains"
+  },
+  {
+    "source": "function:auth.authenticate",
+    "target": "function:database.get_user",
+    "relation": "calls"
+  },
+  {
+    "source": "function:auth.authenticate",
+    "target": "function:auth.verify_password",
+    "relation": "calls"
+  },
+  {
+    "source": "module:auth",
+    "target": "function:auth.login",
+    "relation": "contains"
+  },
+  {
+    "source": "function:auth.login",
+    "target": "function:auth.authenticate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:database",
+    "target": "class:database.User",
+    "relation": "contains"
+  },
+  {
+    "source": "class:database.User",
+    "target": "function:database.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:database",
+    "target": "function:database.get_user",
+    "relation": "contains"
+  },
+  {
+    "source": "function:database.get_user",
+    "target": "class:database.User",
+    "relation": "calls"
+  }
+]
