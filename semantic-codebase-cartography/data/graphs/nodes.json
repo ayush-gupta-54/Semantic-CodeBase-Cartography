@@ -1,0 +1,58 @@
+[
+  {
+    "id": "module:auth",
+    "type": "module",
+    "name": "auth",
+    "file": "sample_repo/auth.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:auth.verify_password",
+    "type": "function",
+    "name": "verify_password",
+    "file": "sample_repo/auth.py",
+    "lineno": 4
+  },
+  {
+    "id": "function:auth.authenticate",
+    "type": "function",
+    "name": "authenticate",
+    "file": "sample_repo/auth.py",
+    "lineno": 8
+  },
+  {
+    "id": "function:auth.login",
+    "type": "function",
+    "name": "login",
+    "file": "sample_repo/auth.py",
+    "lineno": 13
+  },
+  {
+    "id": "module:database",
+    "type": "module",
+    "name": "database",
+    "file": "sample_repo/database.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:database.User",
+    "type": "class",
+    "name": "User",
+    "file": "sample_repo/database.py",
+    "lineno": 1
+  },
+  {
+    "id": "function:database.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "sample_repo/database.py",
+    "lineno": 2
+  },
+  {
+    "id": "function:database.get_user",
+    "type": "function",
+    "name": "get_user",
+    "file": "sample_repo/database.py",
+    "lineno": 7
+  }
+]
