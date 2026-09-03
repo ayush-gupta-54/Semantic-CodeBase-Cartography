@@ -1,16 +1,29 @@
-# Semantic Codebase Cartography — Milestone 1
+# Semantic Codebase Cartography
 
-This is the **first, deliberately small** milestone of the project. Per the
-project plan, this proves the base pipeline works before any CodeBERT or GNN
-code is added:
+## Project status
+
+| Phase                              | Status         |
+| ----------------------------------- | -------------- |
+| 1. Repository ingestion             | ✅ Complete     |
+| 2. Code parsing                     | ✅ Complete     |
+| 3. Graph construction               | ✅ Complete     |
+| 4. CodeBERT embeddings              | ✅ Complete (includes Phase 5, graph+embeddings integration) |
+| 5. Graph + embeddings               | ✅ Integrated into Phase 4 |
+| 6. Multi-relational GNN             | ⬜ Not started  |
+| 7. Intent encoding                  | ⬜ Not started  |
+| 8. Intent → dependency prediction   | ⬜ Not started  |
+| 9. Evaluation                       | ⬜ Not started  |
+| 10. Experiments + ablations         | ⬜ Not started  |
+
+Pipeline so far:
 
 ```
-Repository -> Parser -> Nodes + Relations -> Graph -> Visualize
+Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings
 ```
 
-Nothing here trains a model yet — it only builds and visualizes the
-multi-relational code graph, which every later phase (embeddings, GNN,
-intent, prediction) will build on top of.
+Nothing here trains a model yet — Phase 4 only *encodes* each existing graph
+node into a fixed vector. The multi-relational GNN (Phase 6) will consume
+these vectors as its input node features.
 
 ## What's implemented
 
@@ -28,6 +41,19 @@ intent, prediction) will build on top of.
 Only Python is supported right now, on purpose — the plan is to get this
 working reliably on one language before adding others.
 
+- `src/embeddings/codebert.py` — loads `microsoft/codebert-base`, runs
+  masked mean pooling over the last hidden state, exposes `embed()` /
+  `embed_batch()`. GPU is used automatically when available, otherwise CPU.
+- `src/embeddings/text_builder.py` — builds the text CodeBERT sees for a
+  node (file, type, name, class, signature, source snippet), re-reading the
+  same source files the graph was built from since `nodes.json` doesn't
+  store snippets itself.
+- `src/embeddings/node_embedder.py` — the `nodes.json -> text -> CodeBERT ->
+  embedding` pipeline, in deterministic `nodes.json` order.
+- `src/embeddings/embedding_store.py` — saves/loads `embeddings.npy` +
+  `embedding_index.json`, with save/load validation (shape match, no
+  duplicate IDs, contiguous row indices).
+
 ## Running it
 
 ```bash
@@ -42,12 +68,101 @@ python main.py /path/to/some/python/project
 
 Output goes to `data/graphs/`: `nodes.json`, `edges.json`, and `graph.png`.
 
+### Generating CodeBERT embeddings (Phase 4)
+
+Once a graph exists in `data/graphs/`, generate one embedding per node:
+
+```bash
+python -m src.embeddings.node_embedder
+```
+
+This prints something like:
+
+```
+Loading graph...
+Nodes: 8
+Edges: 11
+
+Loading microsoft/codebert-base...
+Device: cpu
+
+Generating embeddings...
+8/8
+
+Embedding dimension: 768
+
+Saving embeddings...
+Saved: data/embeddings/embeddings.npy
+Saved: data/embeddings/embedding_index.json
+
+Phase 4 complete.
+```
+
+Note: the first run downloads `microsoft/codebert-base` from Hugging Face,
+so it needs network access to `huggingface.co`.
+
+#### Input representation
+
+For each node, the text fed to CodeBERT looks like:
+
+```
+File: sample_repo/auth.py
+Node type: function
+Name: verify_password
+Signature: def verify_password(user, password)
+
+Source:
+def verify_password(user, password):
+    return user.password_hash == f"hashed-{password}"
+```
+
+Fields that don't exist for a node (e.g. `external` nodes have no file, and
+`module` nodes have no signature/source) are simply omitted rather than
+faked.
+
+#### Pooling strategy
+
+CodeBERT's `[CLS]` token isn't reliably a good whole-sequence summary on its
+own (unlike BERT, it isn't trained with a sentence-pair objective), so we use
+**masked mean pooling** instead: average every real token's last hidden
+state, with padding tokens excluded via the attention mask. This gives a
+stable 768-dimensional vector per node regardless of snippet length.
+
+#### Storage format
+
+```
+data/embeddings/
+├── embeddings.npy         # float32 matrix, shape (num_nodes, 768)
+└── embedding_index.json   # {"function:auth.login": 3, ...} - node ID -> row
+```
+
+Embeddings are kept out of `nodes.json` on purpose — a large float matrix
+doesn't belong in a small, human-readable graph file. A future GNN loads
+`embeddings.npy` as its feature matrix `X` and uses `embedding_index.json`
+to map a graph node ID to the right row, without needing to know anything
+about how the embeddings were produced.
+
+#### Determinism
+
+Nodes are processed in `nodes.json`'s own order, the model runs in `eval()`
+mode under `torch.no_grad()`, and no randomness is introduced during
+inference — so the node ID → embedding row mapping is stable across runs.
+Minor floating-point differences from GPU non-determinism (e.g. cuDNN
+algorithm selection) can still occur when running on GPU; this does not
+affect the ID → row mapping, only the least-significant digits of the
+vectors themselves.
+
+#### Testing
+
+```bash
+pytest                 # fast unit tests only (mocked embedder, no download)
+pytest -m model         # + real CodeBERT integration tests (downloads the model)
+```
+
 ## What's deliberately NOT here yet
 
-Per the phased plan, everything below comes *after* this graph pipeline is
-solid:
+Per the phased plan, everything below comes *after* Phase 4:
 
-- CodeBERT embeddings (`src/embeddings/`)
 - The multi-relational GNN (`src/gnn/`)
 - Intent encoding (`src/intent/`)
 - Dependency/relevance prediction (`src/prediction/`)

@@ -1,2 +1,7 @@
 networkx
 matplotlib
+
+# Phase 4 - CodeBERT node embeddings
+torch
+transformers
+numpy
