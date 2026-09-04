@@ -11,7 +11,7 @@
 | 5. Graph + embeddings               | ✅ Integrated into Phase 4 |
 | 6. Multi-relational GNN             | ✅ Complete     |
 | 7. Intent encoding                  | ✅ Complete     |
-| 8. Intent → dependency prediction   | ⬜ Not started  |
+| 8. Intent → dependency prediction   | ✅ Complete     |
 | 9. Evaluation                       | ⬜ Not started  |
 | 10. Experiments + ablations         | ⬜ Not started  |
 
@@ -24,16 +24,18 @@ Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-G
                               Natural-language intent -> CodeBERT -> Projection -> Relevance scores
 ```
 
-Nothing here trains a model yet — Phase 4 only *encodes* each existing graph
-node into a fixed vector, Phase 6's R-GCN forward pass is untrained
-(randomly initialized weights), and Phase 7's projection layer is untrained
-too. Phase 6 consumes the CodeBERT vectors as its input node features and
+Phase 4 *encodes* each existing graph node into a fixed vector; Phase 6's
+R-GCN and Phase 7's projection layer started out randomly initialized.
+Phase 6 consumes the CodeBERT vectors as its input node features and
 produces refined, relation-aware representations; Phase 7 reuses the same
 CodeBERT model to encode a natural-language *intent* into that same 768-dim
 space, projects it into the GNN's 128-dim latent space, and scores it
 against every node's GNN representation — a dual-encoder retrieval setup.
-A future training loop (Phase 8) is what will actually learn from data;
-right now the projection is a randomly-initialized `nn.Linear`.
+Phase 8 is what actually learns from data: a contrastive training loop that
+jointly trains the R-GCN and the projection head against simulated
+(intent, positive-node) pairs, since a real dataset of historical
+commits/intents doesn't exist yet. See "Training the model (Phase 8)"
+below.
 
 ## What's implemented
 
@@ -91,6 +93,17 @@ working reliably on one language before adding others.
   `prediction_head` + the Phase 6 `GNNStore` into one call: encode the
   intent, project + score it against every stored node, return a ranked
   `(node_id, score)` list (the predicted "blast radius").
+
+- `src/training/simulated_data.py` — generates reproducible
+  `(intent_string, positive_node_ids)` training pairs from `nodes.json`,
+  since no real commit/intent dataset exists yet.
+- `src/training/loss.py` — negative sampling plus `BCEWithLogitsLoss` over
+  raw dot-product similarity scores.
+- `src/training/trainer.py` — `ModelTrainer`: the Adam-based contrastive
+  training loop, running `RGCNModel` and `IntentProjectionHead` live each
+  step (CodeBERT stays frozen).
+- `src/training/checkpoint.py` — saves/loads `RGCNModel` /
+  `IntentProjectionHead` weights to/from `data/checkpoints/`.
 
 ## Running it
 
@@ -359,12 +372,187 @@ pytest -m intent         # + integration test against the real sample_repo GNN a
 pytest -m model          # + fully real CodeBERT integration test (downloads the model)
 ```
 
+### Training the model (Phase 8)
+
+Once `data/embeddings/` exists (Phase 4 has run), train the R-GCN and the
+intent projection head jointly against simulated intent/positive-node pairs:
+
+```bash
+python -m src.training.trainer
+```
+
+There's no real dataset of historical commits mapping intents to the nodes
+they touched yet, so `src/training/simulated_data.py` builds one: it groups
+`nodes.json`'s nodes by the file they live in, and treats a random subset of
+one file's nodes as the positive target set for a templated intent string
+about that file (e.g. `"Update database schema"` → the nodes in
+`database.py`). Every random choice goes through a seeded
+`random.Random(seed)` instance, never the global `random` module, so the
+same seed always reproduces the same pairs.
+
+#### Contrastive learning loop
+
+```
+ for each epoch:
+   for each (intent_text, positive_node_ids) pair:
+
+     Frozen CodeBERT              Live forward pass (grad enabled)
+     intent_text                  Phase 4 features (fixed) -> RGCNModel
+         |                                    |
+         v                                    v
+     intent_vector (768,)          node_representations (N, 128)
+         |                                    |
+         v                                    |
+     PredictionHead.project()                 |
+     (128,), requires_grad                    |
+         |                                    |
+         +--------------- dot product --------+
+         |
+         v
+     scores (N,)  -- raw logits, one per node
+         |
+         v
+     Negative Sampling
+     positives = this intent's target nodes (label 1)
+     negatives = num_negatives random *other* nodes (label 0)
+         |
+         v
+     BCEWithLogitsLoss(scores[pos+neg], labels)
+         |
+         v
+     loss.backward()  -->  Adam.step()
+     (updates RGCNModel + PredictionHead weights; CodeBERT never touched)
+         |
+         v
+     [after all epochs] torch.save(...) -> data/checkpoints/
+```
+
+Every step re-runs `RGCNModel.forward(...)` fresh, on Phase 4's frozen
+CodeBERT embeddings, with gradients enabled — **not**
+`data/gnn_embeddings/gnn_embeddings.npy`. That file is a detached,
+inference-time snapshot from Phase 6's untrained forward pass; it has no
+gradient history back into `RGCNModel`'s weights, so training against it
+would be a dead end. `graph_dataset.load_graph_dataset()` is what supplies
+the live, frozen Phase 4 features used as `RGCNModel`'s input every step.
+
+#### Loss formulation: BCEWithLogitsLoss over raw dot-product logits
+
+Training scores every node against the projected intent with a **raw
+dot product**, not `IntentProjectionHead`'s default cosine similarity, and
+feeds that directly into `nn.BCEWithLogitsLoss` as the logit (implemented in
+`src/training/loss.py`):
+
+- **Why dot-product-as-logit, not cosine.** `BCEWithLogitsLoss` expects an
+  unbounded logit — cosine similarity is already squashed into `[-1, 1]`,
+  which saturates a sigmoid weakly and gives the optimizer a much smaller
+  effective gradient than an unbounded dot product would. The raw dot
+  product can grow or shrink freely as the R-GCN and projection head train,
+  so its scale carries real signal the loss can use.
+- **Why `BCEWithLogitsLoss` and not `sigmoid()` + `BCELoss`.** Computing
+  sigmoid and BCE as two separate ops is numerically unstable at the
+  extremes — a large-magnitude logit can saturate a standalone sigmoid to
+  exactly `0.0`/`1.0` in floating point, which then feeds `log(0)` into
+  `BCELoss`. `BCEWithLogitsLoss` fuses both using the log-sum-exp trick
+  internally and never computes a saturating sigmoid on its own.
+- **Should inference-time scoring switch to dot product too?** Not
+  necessarily. `IntentProjectionHead.score()` still defaults to cosine for
+  inference/ranking (`src/intent/intent_predictor.py`), and that's a
+  reasonable choice to keep even though training now uses raw dot-product
+  logits: cosine keeps *displayed* relevance scores in a fixed,
+  interpretable `[-1, 1]` range regardless of how the projection head's
+  output magnitude evolves during training, which matters for a
+  human-facing ranked list. The *relative ordering* nodes get from cosine
+  vs. dot product is usually similar once a model is trained (dot product
+  additionally weights by each node's representation norm), so this is a
+  judgment call, not a correctness issue — `method="dot"` is still available
+  on `score()` for anyone who wants inference to match training exactly.
+
+#### Negative sampling
+
+For every positive node an intent targets, `sample_negatives()`
+(`src/training/loss.py`) draws `num_negatives` random node ids that are
+**not** in that intent's positive set. "Not a positive target for this
+intent" is a *label-space* notion, not a *graph-connectivity* one: a sampled
+negative may still sit right next to a positive in the graph (e.g. directly
+`calls` or `contains` it) — that's fine, and expected. "Unconnected" here
+never means "no graph edge exists between them"; it only means "this
+intent's simulated pair doesn't list it as a target". Those are genuinely
+different concepts, and conflating them would be a bug, not just an
+imprecise comment.
+
+#### Optimizer
+
+A single `torch.optim.Adam` over `RGCNModel.parameters()` +
+`IntentProjectionHead.parameters()` combined, `lr=1e-3` (Adam's standard
+default — `0.01` is unusually high for Adam and risks unstable,
+non-convergent loss on a tiny synthetic dataset). CodeBERT's parameters are
+never added to the optimizer, so it stays frozen throughout, matching Phase
+7's "reuse CodeBERT as-is" design decision.
+
+#### Checkpoints
+
+`ModelTrainer.save()` (`src/training/checkpoint.py`) writes:
+
+```
+data/checkpoints/
+├── rgcn_state.pt              # RGCNModel.state_dict()
+└── prediction_head_state.pt   # IntentProjectionHead.state_dict()
+```
+
+`load_checkpoint(rgcn_model, prediction_head, checkpoint_dir)` restores both
+in place into already-constructed models of the same architecture, so Phase
+9 can reload trained weights instead of a fresh, randomly-initialized model.
+
+#### Testing
+
+```bash
+pytest                  # fast unit tests only (simulated_data, negative sampling, loss shape — no training loop)
+pytest -m training       # + a short (5-epoch) training-loop integration test on a tiny synthetic graph
+```
+
+The integration test asserts the final epoch's loss is at least 20% below
+the first epoch's, rather than requiring strict monotonic decrease every
+single epoch — with a tiny synthetic dataset and fresh random negative
+sampling each epoch, loss can legitimately fluctuate step to step even while
+the model is learning overall (the end-to-end run below shows this too).
+
+#### End-to-end verification (against sample_repo)
+
+A 10-epoch micro-training run against the bundled `sample_repo` graph, using
+the real Phase 4 embeddings as frozen R-GCN input and a deterministic
+network-free stand-in for CodeBERT to encode the two simulated intents
+(`"Update auth implementation"` and `"Add a new feature to database"` — no
+`huggingface.co` access needed for this run, same as `test_intent.py`'s fast
+integration tier):
+
+```
+Epoch 1/10  loss=384.8973
+Epoch 2/10  loss=333.9171
+Epoch 3/10  loss=426.3685
+Epoch 4/10  loss=360.0545
+Epoch 5/10  loss=218.5301
+Epoch 6/10  loss=140.5436
+Epoch 7/10  loss=166.8629
+Epoch 8/10  loss=125.9869
+Epoch 9/10  loss=89.0528
+Epoch 10/10 loss=63.1093
+```
+
+Epoch 1 → Epoch 10 is an 83.6% loss decrease. Loss isn't strictly
+monotonic (epoch 3 ticks up from epoch 2) — expected, per the negative
+sampling note above — but the overall trend is clearly downward, and both
+`data/checkpoints/rgcn_state.pt` and
+`data/checkpoints/prediction_head_state.pt` are written at the end of the
+run. The loss magnitude itself (hundreds, not the small numbers a real,
+semantically meaningful intent encoder would likely produce) is an artifact
+of the deterministic stand-in embedder's output scale, not a training bug —
+it's the same trade-off `test_intent.py`'s fake-embedder tier makes to stay
+network-free.
+
 ## What's deliberately NOT here yet
 
-Per the phased plan, everything below comes *after* Phase 7:
+Per the phased plan, everything below comes *after* Phase 8:
 
-- Prediction-head fine-tuning / training loop, loss function, optimizer
-  (Phase 8)
 - Evaluation metrics (`src/evaluation/`) (Phase 9)
 - Experiments + ablations (Phase 10)
 
