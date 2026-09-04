@@ -5,3 +5,10 @@ matplotlib
 torch
 transformers
 numpy
+
+# Phase 6 - Multi-Relational GNN (R-GCN)
+# No new dependency: torch-geometric/dgl were not already present, and the
+# graph sizes here are small enough that hand-rolled per-relation message
+# passing in pure `torch` (already listed above) is simpler and avoids a
+# version-pinning risk against whatever torch build is installed. See
+# README.md, "Phase 6 design decisions", for the full trade-off writeup.

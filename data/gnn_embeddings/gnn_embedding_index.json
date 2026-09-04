@@ -1,0 +1,10 @@
+{
+  "module:auth": 0,
+  "function:auth.verify_password": 1,
+  "function:auth.authenticate": 2,
+  "function:auth.login": 3,
+  "module:database": 4,
+  "class:database.User": 5,
+  "function:database.__init__": 6,
+  "function:database.get_user": 7
+}

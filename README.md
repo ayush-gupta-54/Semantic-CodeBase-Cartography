@@ -9,7 +9,7 @@
 | 3. Graph construction               | ✅ Complete     |
 | 4. CodeBERT embeddings              | ✅ Complete (includes Phase 5, graph+embeddings integration) |
 | 5. Graph + embeddings               | ✅ Integrated into Phase 4 |
-| 6. Multi-relational GNN             | ⬜ Not started  |
+| 6. Multi-relational GNN             | ✅ Complete     |
 | 7. Intent encoding                  | ⬜ Not started  |
 | 8. Intent → dependency prediction   | ⬜ Not started  |
 | 9. Evaluation                       | ⬜ Not started  |
@@ -18,12 +18,15 @@
 Pipeline so far:
 
 ```
-Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings
+Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-GCN
 ```
 
 Nothing here trains a model yet — Phase 4 only *encodes* each existing graph
-node into a fixed vector. The multi-relational GNN (Phase 6) will consume
-these vectors as its input node features.
+node into a fixed vector, and Phase 6's R-GCN forward pass is untrained
+(randomly initialized weights). Phase 6 consumes the CodeBERT vectors as its
+input node features and produces refined, relation-aware representations;
+a future training loop and prediction head (Phases 7+) are what will
+actually learn from data.
 
 ## What's implemented
 
@@ -53,6 +56,22 @@ working reliably on one language before adding others.
 - `src/embeddings/embedding_store.py` — saves/loads `embeddings.npy` +
   `embedding_index.json`, with save/load validation (shape match, no
   duplicate IDs, contiguous row indices).
+
+- `src/gnn/graph_dataset.py` — loads `nodes.json` / `edges.json` /
+  `embeddings.npy` / `embedding_index.json`, maps string node IDs to
+  contiguous tensor rows, and partitions edges into one edge-index tensor
+  per relation type.
+- `src/gnn/rgcn.py` — `RGCNLayer` / `RGCNModel`: a pure-PyTorch
+  Relational GCN with a distinct learnable weight matrix per relation type
+  plus a shared self-loop transform, stacked into a configurable
+  multi-layer model.
+- `src/gnn/node_encoder.py` — orchestrates `graph_dataset` + `rgcn` into
+  one call: load the graph, run the (untrained) forward pass, return
+  refined node representations.
+- `src/gnn/gnn_store.py` — saves/loads `gnn_embeddings.npy` +
+  `gnn_embedding_index.json`, mirroring `embedding_store.py`'s validation
+  pattern exactly, but as a fully separate store from the Phase 4
+  embeddings.
 
 ## Running it
 
@@ -159,14 +178,87 @@ pytest                 # fast unit tests only (mocked embedder, no download)
 pytest -m model         # + real CodeBERT integration tests (downloads the model)
 ```
 
+### Running the multi-relational GNN (Phase 6)
+
+Once `data/embeddings/` exists (Phase 4 has run), refine those vectors with
+the R-GCN and persist the result:
+
+```bash
+python -m src.gnn.node_encoder
+```
+
+This prints something like:
+
+```
+Nodes: 8
+Input dim: 768  Output dim: 128
+Edges by relation: {'imports': 1, 'calls': 4, 'contains': 6, 'inherits': 0}
+Saved: data/gnn_embeddings/gnn_embeddings.npy
+Saved: data/gnn_embeddings/gnn_embedding_index.json
+```
+
+No network access is needed — Phase 6 only reads the CodeBERT vectors
+Phase 4 already computed; it doesn't call out to Hugging Face itself.
+
+#### Storage format
+
+```
+data/gnn_embeddings/
+├── gnn_embeddings.npy         # float32 matrix, shape (num_nodes, output_dim)
+└── gnn_embedding_index.json   # {"function:auth.login": 3, ...} - node ID -> row
+```
+
+Kept as a fully separate store from `data/embeddings/` — Phase 6 never reads
+or writes `embeddings.npy` / `embedding_index.json` in place; it only reads
+them to build its own, independent output.
+
+#### Phase 6 design decisions
+
+- **Pure PyTorch, no `torch-geometric` / `dgl`.** Neither was already in
+  `requirements.txt`, and the sample graph (8 nodes / 11 edges) is small
+  enough that hand-rolled per-relation message passing is simpler than
+  adding, and version-pinning, a graph library against whatever `torch`
+  build is installed. Trade-off: this doesn't get PyG's fused/sparse
+  kernels, so it won't scale as gracefully to a much larger real repo graph
+  — if that becomes the bottleneck later, swapping in
+  `torch_geometric.nn.RGCNConv` behind the same `RGCNModel` interface is a
+  contained change limited to `src/gnn/rgcn.py`.
+- **Mean aggregation per relation (in-degree normalization).** Each target
+  node's incoming messages, per relation, are averaged rather than summed,
+  so nodes with a high in-degree for one relation type don't get an
+  artificially inflated representation relative to sparsely-connected
+  nodes. This is the same normalization RGCNConv uses by default.
+- **A shared self-loop transform, separate from the per-relation
+  transforms.** Without it, a node with zero incoming edges of every
+  relation (which happens here — `inherits` has none in the sample graph)
+  would receive no signal at all in that layer. The self-loop transform
+  guarantees every node's own features always contribute to its next-layer
+  representation.
+- **Every relation in the vocabulary always gets a `W_r`, even with 0
+  edges.** `inherits` has zero edges in `sample_repo`'s graph but still has
+  its own learnable weight matrix in every `RGCNLayer` — the requirement was
+  "a distinct matrix per relation type," not "per relation type observed in
+  this graph," since a larger repo may well use `inherits`.
+- **Untrained by design.** No loss function, optimizer, or training loop
+  exists yet, per the Phase 6 scope boundary — the forward pass is there to
+  prove the architecture and produce representations for Phase 7+ to
+  eventually build on top of.
+
+#### Testing
+
+```bash
+pytest                  # fast unit tests only (toy graphs, no real data)
+pytest -m gnn            # + integration tests against the real sample_repo graph
+```
+
 ## What's deliberately NOT here yet
 
-Per the phased plan, everything below comes *after* Phase 4:
+Per the phased plan, everything below comes *after* Phase 6:
 
-- The multi-relational GNN (`src/gnn/`)
 - Intent encoding (`src/intent/`)
 - Dependency/relevance prediction (`src/prediction/`)
 - Evaluation metrics (`src/evaluation/`)
+- Any training loop, loss function, or optimizer for the R-GCN itself
 
 Add those folders only once you're ready to build each phase — the
 structure in the original architecture notes shows where each will go.
