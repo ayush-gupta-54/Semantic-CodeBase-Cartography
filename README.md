@@ -10,7 +10,7 @@
 | 4. CodeBERT embeddings              | ✅ Complete (includes Phase 5, graph+embeddings integration) |
 | 5. Graph + embeddings               | ✅ Integrated into Phase 4 |
 | 6. Multi-relational GNN             | ✅ Complete     |
-| 7. Intent encoding                  | ⬜ Not started  |
+| 7. Intent encoding                  | ✅ Complete     |
 | 8. Intent → dependency prediction   | ⬜ Not started  |
 | 9. Evaluation                       | ⬜ Not started  |
 | 10. Experiments + ablations         | ⬜ Not started  |
@@ -19,14 +19,21 @@ Pipeline so far:
 
 ```
 Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-GCN
+                                                                                 |
+                                                                                 v
+                              Natural-language intent -> CodeBERT -> Projection -> Relevance scores
 ```
 
 Nothing here trains a model yet — Phase 4 only *encodes* each existing graph
-node into a fixed vector, and Phase 6's R-GCN forward pass is untrained
-(randomly initialized weights). Phase 6 consumes the CodeBERT vectors as its
-input node features and produces refined, relation-aware representations;
-a future training loop and prediction head (Phases 7+) are what will
-actually learn from data.
+node into a fixed vector, Phase 6's R-GCN forward pass is untrained
+(randomly initialized weights), and Phase 7's projection layer is untrained
+too. Phase 6 consumes the CodeBERT vectors as its input node features and
+produces refined, relation-aware representations; Phase 7 reuses the same
+CodeBERT model to encode a natural-language *intent* into that same 768-dim
+space, projects it into the GNN's 128-dim latent space, and scores it
+against every node's GNN representation — a dual-encoder retrieval setup.
+A future training loop (Phase 8) is what will actually learn from data;
+right now the projection is a randomly-initialized `nn.Linear`.
 
 ## What's implemented
 
@@ -72,6 +79,18 @@ working reliably on one language before adding others.
   `gnn_embedding_index.json`, mirroring `embedding_store.py`'s validation
   pattern exactly, but as a fully separate store from the Phase 4
   embeddings.
+
+- `src/intent/intent_encoder.py` — wraps `CodeBERTEmbedder` to turn a
+  natural-language intent string into a `(768,)` vector in the exact same
+  embedding space as every code node's Phase 4 embedding.
+- `src/intent/prediction_head.py` — `IntentProjectionHead`: a single
+  `nn.Linear(768 → 128)` projecting the intent vector into the GNN's
+  latent space, plus cosine/dot-product scoring against every node's GNN
+  representation.
+- `src/intent/intent_predictor.py` — orchestrates `intent_encoder` +
+  `prediction_head` + the Phase 6 `GNNStore` into one call: encode the
+  intent, project + score it against every stored node, return a ranked
+  `(node_id, score)` list (the predicted "blast radius").
 
 ## Running it
 
@@ -251,14 +270,103 @@ pytest                  # fast unit tests only (toy graphs, no real data)
 pytest -m gnn            # + integration tests against the real sample_repo graph
 ```
 
+### Running the intent predictor (Phase 7)
+
+Once `data/gnn_embeddings/` exists (Phase 6 has run), score a
+natural-language intent against every node:
+
+```bash
+python -m src.intent.intent_predictor "Refactor authentication flow"
+```
+
+This prints something like:
+
+```
+Intent: 'Refactor authentication flow'
+Ranked 8 node(s):
+  +0.0899  function:auth.login
+  +0.0880  function:database.__init__
+  -0.0125  function:auth.verify_password
+  ...
+```
+
+Unlike Phase 6, this step **does** need network access to
+`huggingface.co` the first time it runs (it loads `CodeBERTEmbedder`,
+same as Phase 4) — `IntentEncoder` accepts an injected embedder, so tests
+and offline experimentation can swap in a stand-in without that
+dependency; see `tests/test_intent.py`.
+
+#### Dual-encoder architecture
+
+```
+"Refactor authentication flow"                    data/gnn_embeddings/
+        |                                          gnn_embeddings.npy (N, 128)
+        v                                                    |
+  CodeBERTEmbedder (same model as Phase 4)                   |
+        |                                                    |
+        v                                                    |
+  intent vector (768,)                                       |
+        |                                                    |
+        v                                                    |
+  IntentProjectionHead.project()                              |
+  nn.Linear(768 -> 128)                                        |
+        |                                                    |
+        v                                                    v
+  projected intent (128,)  ------ cosine / dot ------->  node matrix (N, 128)
+                                       |
+                                       v
+                          relevance scores (N,)
+                                       |
+                                       v
+                     ranked [(node_id, score), ...]  (blast radius)
+```
+
+#### Phase 7 design decisions
+
+- **Reuse `CodeBERTEmbedder` as-is for intents — no second model.** An
+  intent string ("Refactor authentication flow") and a code snippet are
+  both just text to CodeBERT. Encoding both with the same model means the
+  intent vector lands in the exact same 768-dim space as every Phase 4
+  node embedding *before* any projection happens, which is what makes a
+  learned 768→128 projection (rather than, say, two independently-trained
+  encoders) a coherent dual-encoder design.
+- **A single `nn.Linear`, no hidden layers.** Same reasoning as Phase 6's
+  R-GCN layers: Phase 7's job is to prove the projection is dimensionally
+  and mechanically correct, not to pick a final architecture for the
+  prediction head — that's a Phase 8 modeling decision once there's a loss
+  to train against.
+- **Cosine similarity as the default scoring method (dot product also
+  available).** Cosine keeps scores in a fixed, interpretable `[-1, 1]`
+  range regardless of the projection layer's (currently untrained, so
+  arbitrary-scale) output magnitude. `IntentProjectionHead.score(...,
+  method="dot")` is available too, since a future trained model might
+  prefer raw dot-product relevance.
+- **`IntentEncoder` takes an injectable embedder, same pattern as Phase 4's
+  `generate_embeddings(embedder=...)`.** This is what let Phase 7's tests
+  and the end-to-end verification below run without `huggingface.co`
+  network access in this sandbox — the ranking/projection logic is
+  identical either way, only the source of the 768-dim vector changes.
+- **Untrained by design.** No loss function, optimizer, or training loop
+  exists yet — same scope boundary as Phase 6. The scores above are not
+  yet meaningful relevance signals; they demonstrate the mechanism is
+  wired correctly end-to-end for Phase 8 to train.
+
+#### Testing
+
+```bash
+pytest                  # fast unit tests only (mocked CodeBERT, no download)
+pytest -m intent         # + integration test against the real sample_repo GNN artifacts (fake encoder, no download)
+pytest -m model          # + fully real CodeBERT integration test (downloads the model)
+```
+
 ## What's deliberately NOT here yet
 
-Per the phased plan, everything below comes *after* Phase 6:
+Per the phased plan, everything below comes *after* Phase 7:
 
-- Intent encoding (`src/intent/`)
-- Dependency/relevance prediction (`src/prediction/`)
-- Evaluation metrics (`src/evaluation/`)
-- Any training loop, loss function, or optimizer for the R-GCN itself
+- Prediction-head fine-tuning / training loop, loss function, optimizer
+  (Phase 8)
+- Evaluation metrics (`src/evaluation/`) (Phase 9)
+- Experiments + ablations (Phase 10)
 
-Add those folders only once you're ready to build each phase — the
-structure in the original architecture notes shows where each will go.
+Add those once you're ready to build each phase — the structure in the
+original architecture notes shows where each will go.
