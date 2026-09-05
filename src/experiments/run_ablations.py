@@ -32,6 +32,8 @@ def run_ablation_suite(
     intent_encoder=None,
     k_values=None,
     seed=42,
+    graph_dir=None,
+    embedding_dir=None,
 ):
     """Train every trainable ablation config on `train_pairs`, then
     evaluate every config (trained or not) on `test_pairs`.
@@ -53,6 +55,13 @@ def run_ablation_suite(
         seed: seeds each ablation config's random initialization (same
             seed across configs - see ablations.build_all_ablation_configs)
             and the trainer's negative-sampling RNG.
+        graph_dir / embedding_dir: forwarded to
+            `ablations.build_all_ablation_configs()` - lets the whole suite
+            target a data root other than sample_repo's default
+            `data/graphs` / `data/embeddings` (e.g. `data/real_repo/...`)
+            without any other change. `None` (the default) falls through to
+            `build_all_ablation_configs()`'s own defaults, so existing
+            sample_repo callers are unaffected.
 
     Returns:
         dict[str, dict] - ablation name -> its evaluate_dataset() metrics
@@ -67,7 +76,12 @@ def run_ablation_suite(
     intent_encoder = intent_encoder if intent_encoder is not None else IntentEncoder(embedder=HashEmbedder())
     k_values = list(k_values) if k_values is not None else list(DEFAULT_K_VALUES)
 
-    configs = build_all_ablation_configs(seed=seed)
+    config_kwargs = {"seed": seed}
+    if graph_dir is not None:
+        config_kwargs["graph_dir"] = graph_dir
+    if embedding_dir is not None:
+        config_kwargs["embedding_dir"] = embedding_dir
+    configs = build_all_ablation_configs(**config_kwargs)
 
     results = {}
     for config in configs:

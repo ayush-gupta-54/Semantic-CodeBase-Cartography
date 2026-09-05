@@ -65,7 +65,7 @@ def load_nodes_by_file(graph_dir=DEFAULT_GRAPH_DIR):
     return by_file
 
 
-def generate_simulated_pairs(graph_dir=DEFAULT_GRAPH_DIR, seed=DEFAULT_SEED, min_nodes_per_file=1):
+def generate_simulated_pairs(graph_dir=DEFAULT_GRAPH_DIR, seed=DEFAULT_SEED, min_nodes_per_file=1, max_positives=None):
     """Generate one (intent_string, positive_node_ids) pair per file.
 
     Args:
@@ -73,6 +73,15 @@ def generate_simulated_pairs(graph_dir=DEFAULT_GRAPH_DIR, seed=DEFAULT_SEED, min
         seed: seeds a dedicated random.Random instance used for every choice
             below, so the same seed always reproduces the same pairs.
         min_nodes_per_file: files with fewer nodes than this are skipped.
+        max_positives: optional cap on how many nodes a single pair's
+            positive set can contain. `None` (the default) preserves
+            sample_repo-scale behavior exactly - a positive set can be as
+            large as the whole file. At real-repo scale a file can hold
+            dozens of nodes, and letting one pair's positive set be a random
+            subset of all of them would blur "one task touches a handful of
+            things" into "one task touches a third of this file" - capping
+            keeps generated pairs a plausible task size regardless of how
+            large any one file is.
 
     Returns:
         list[tuple[str, list[str]]], sorted by file path for determinism.
@@ -92,8 +101,10 @@ def generate_simulated_pairs(graph_dir=DEFAULT_GRAPH_DIR, seed=DEFAULT_SEED, min
 
         # A random non-empty subset of the file's nodes - a real intent
         # rarely touches literally every node in a file, so we don't force
-        # the full set as the positive target.
-        k = rng.randint(1, len(node_ids))
+        # the full set as the positive target. max_positives, if given,
+        # additionally bounds how large that subset can be.
+        upper_bound = min(len(node_ids), max_positives) if max_positives is not None else len(node_ids)
+        k = rng.randint(1, upper_bound)
         positive_ids = sorted(rng.sample(node_ids, k))
         pairs.append((intent, positive_ids))
 

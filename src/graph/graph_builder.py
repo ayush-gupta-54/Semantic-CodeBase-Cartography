@@ -4,12 +4,12 @@ from src.parsing.ast_parser import parse_file
 
 
 def build_graph(root_dir):
-    py_files = load_python_files(root_dir)
+    py_files = sorted(load_python_files(root_dir))
 
     all_nodes = []
     all_edges = []
     for filepath in py_files:
-        result = parse_file(filepath)
+        result = parse_file(filepath, repo_root=root_dir)
         all_nodes.extend(result["nodes"])
         all_edges.extend(result["edges"])
 

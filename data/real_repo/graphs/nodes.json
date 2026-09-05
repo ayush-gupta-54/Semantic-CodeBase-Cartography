@@ -1,0 +1,2480 @@
+[
+  {
+    "id": "module:__init__",
+    "type": "module",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:__init__._has_tornado",
+    "type": "function",
+    "name": "_has_tornado",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 93
+  },
+  {
+    "id": "class:__init__.IterState",
+    "type": "class",
+    "name": "IterState",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 121
+  },
+  {
+    "id": "function:__init__.IterState.reset",
+    "type": "function",
+    "name": "reset",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 129
+  },
+  {
+    "id": "class:__init__.TryAgain",
+    "type": "class",
+    "name": "TryAgain",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 136
+  },
+  {
+    "id": "class:__init__.DoAttempt",
+    "type": "class",
+    "name": "DoAttempt",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 143
+  },
+  {
+    "id": "class:__init__.DoSleep",
+    "type": "class",
+    "name": "DoSleep",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 147
+  },
+  {
+    "id": "class:__init__.BaseAction",
+    "type": "class",
+    "name": "BaseAction",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 151
+  },
+  {
+    "id": "function:__init__.BaseAction.__repr__",
+    "type": "function",
+    "name": "__repr__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 164
+  },
+  {
+    "id": "function:__init__.BaseAction.__str__",
+    "type": "function",
+    "name": "__str__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 171
+  },
+  {
+    "id": "class:__init__.RetryAction",
+    "type": "class",
+    "name": "RetryAction",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 175
+  },
+  {
+    "id": "function:__init__.RetryAction.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 179
+  },
+  {
+    "id": "function:__init__._first_set",
+    "type": "function",
+    "name": "_first_set",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 186
+  },
+  {
+    "id": "class:__init__.RetryError",
+    "type": "class",
+    "name": "RetryError",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 190
+  },
+  {
+    "id": "function:__init__.RetryError.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 193
+  },
+  {
+    "id": "function:__init__.RetryError.reraise",
+    "type": "function",
+    "name": "reraise",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 197
+  },
+  {
+    "id": "function:__init__.RetryError.__str__",
+    "type": "function",
+    "name": "__str__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 211
+  },
+  {
+    "id": "class:__init__.AttemptManager",
+    "type": "class",
+    "name": "AttemptManager",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 215
+  },
+  {
+    "id": "function:__init__.AttemptManager.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 218
+  },
+  {
+    "id": "function:__init__.AttemptManager.__enter__",
+    "type": "function",
+    "name": "__enter__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 221
+  },
+  {
+    "id": "function:__init__.AttemptManager.__exit__",
+    "type": "function",
+    "name": "__exit__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 224
+  },
+  {
+    "id": "function:__init__.AttemptManager.__aenter__",
+    "type": "function",
+    "name": "__aenter__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 237
+  },
+  {
+    "id": "function:__init__.AttemptManager.__aexit__",
+    "type": "function",
+    "name": "__aexit__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 240
+  },
+  {
+    "id": "class:__init__.BaseRetrying",
+    "type": "class",
+    "name": "BaseRetrying",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 249
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 250
+  },
+  {
+    "id": "function:__init__.BaseRetrying.copy",
+    "type": "function",
+    "name": "copy",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 279
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__getstate__",
+    "type": "function",
+    "name": "__getstate__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 315
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__setstate__",
+    "type": "function",
+    "name": "__setstate__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 319
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__str__",
+    "type": "function",
+    "name": "__str__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 324
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__repr__",
+    "type": "function",
+    "name": "__repr__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 328
+  },
+  {
+    "id": "function:__init__.BaseRetrying.statistics",
+    "type": "function",
+    "name": "statistics",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 341
+  },
+  {
+    "id": "function:__init__.BaseRetrying.iter_state",
+    "type": "function",
+    "name": "iter_state",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 367
+  },
+  {
+    "id": "function:__init__.BaseRetrying.wraps",
+    "type": "function",
+    "name": "wraps",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 372
+  },
+  {
+    "id": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "type": "function",
+    "name": "wrapped_f",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 381
+  },
+  {
+    "id": "function:__init__.BaseRetrying.wraps.retry_with",
+    "type": "function",
+    "name": "retry_with",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 397
+  },
+  {
+    "id": "function:__init__.BaseRetrying.begin",
+    "type": "function",
+    "name": "begin",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 407
+  },
+  {
+    "id": "function:__init__.BaseRetrying._add_action_func",
+    "type": "function",
+    "name": "_add_action_func",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 414
+  },
+  {
+    "id": "function:__init__.BaseRetrying._run_retry",
+    "type": "function",
+    "name": "_run_retry",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 417
+  },
+  {
+    "id": "function:__init__.BaseRetrying._run_wait",
+    "type": "function",
+    "name": "_run_wait",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 420
+  },
+  {
+    "id": "function:__init__.BaseRetrying._run_stop",
+    "type": "function",
+    "name": "_run_stop",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 430
+  },
+  {
+    "id": "function:__init__.BaseRetrying.iter",
+    "type": "function",
+    "name": "iter",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 434
+  },
+  {
+    "id": "function:__init__.BaseRetrying._begin_iter",
+    "type": "function",
+    "name": "_begin_iter",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 441
+  },
+  {
+    "id": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "type": "function",
+    "name": "_post_retry_check_actions",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 458
+  },
+  {
+    "id": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "type": "function",
+    "name": "_post_stop_check_actions",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 470
+  },
+  {
+    "id": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "type": "function",
+    "name": "exc_check",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 476
+  },
+  {
+    "id": "function:__init__.BaseRetrying._post_stop_check_actions.next_action",
+    "type": "function",
+    "name": "next_action",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 486
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__iter__",
+    "type": "function",
+    "name": "__iter__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 500
+  },
+  {
+    "id": "function:__init__.BaseRetrying.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 522
+  },
+  {
+    "id": "class:__init__.Retrying",
+    "type": "class",
+    "name": "Retrying",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 531
+  },
+  {
+    "id": "function:__init__.Retrying.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 535
+  },
+  {
+    "id": "class:__init__.Future",
+    "type": "class",
+    "name": "Future",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 563
+  },
+  {
+    "id": "function:__init__.Future.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 566
+  },
+  {
+    "id": "function:__init__.Future.failed",
+    "type": "function",
+    "name": "failed",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 571
+  },
+  {
+    "id": "function:__init__.Future.construct",
+    "type": "function",
+    "name": "construct",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 576
+  },
+  {
+    "id": "class:__init__.RetryCallState",
+    "type": "class",
+    "name": "RetryCallState",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 588
+  },
+  {
+    "id": "function:__init__.RetryCallState.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 591
+  },
+  {
+    "id": "function:__init__.RetryCallState.get_fn_name",
+    "type": "function",
+    "name": "get_fn_name",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 622
+  },
+  {
+    "id": "function:__init__.RetryCallState.seconds_since_start",
+    "type": "function",
+    "name": "seconds_since_start",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 634
+  },
+  {
+    "id": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "type": "function",
+    "name": "prepare_for_next_attempt",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 639
+  },
+  {
+    "id": "function:__init__.RetryCallState.set_result",
+    "type": "function",
+    "name": "set_result",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 645
+  },
+  {
+    "id": "function:__init__.RetryCallState.set_exception",
+    "type": "function",
+    "name": "set_exception",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 651
+  },
+  {
+    "id": "function:__init__.RetryCallState.__repr__",
+    "type": "function",
+    "name": "__repr__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 663
+  },
+  {
+    "id": "class:__init__._RetryDecorated",
+    "type": "class",
+    "name": "_RetryDecorated",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 677
+  },
+  {
+    "id": "function:__init__._RetryDecorated.retry_with",
+    "type": "function",
+    "name": "retry_with",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 691
+  },
+  {
+    "id": "function:__init__._RetryDecorated.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 693
+  },
+  {
+    "id": "function:__init__._RetryDecorated.__get__",
+    "type": "function",
+    "name": "__get__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 703
+  },
+  {
+    "id": "function:__init__._RetryDecorated.__get__#2",
+    "type": "function",
+    "name": "__get__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 707
+  },
+  {
+    "id": "class:__init__._AsyncRetryDecorator",
+    "type": "class",
+    "name": "_AsyncRetryDecorator",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 712
+  },
+  {
+    "id": "function:__init__._AsyncRetryDecorator.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 714
+  },
+  {
+    "id": "function:__init__._AsyncRetryDecorator.__call__#2",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 718
+  },
+  {
+    "id": "function:__init__._AsyncRetryDecorator.__call__#3",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 722
+  },
+  {
+    "id": "function:__init__._AsyncRetryDecorator.__call__#4",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 726
+  },
+  {
+    "id": "function:__init__.retry",
+    "type": "function",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 732
+  },
+  {
+    "id": "function:__init__.retry#2",
+    "type": "function",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 736
+  },
+  {
+    "id": "function:__init__.retry#3",
+    "type": "function",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 754
+  },
+  {
+    "id": "function:__init__.retry#4",
+    "type": "function",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 771
+  },
+  {
+    "id": "function:__init__.retry.wrap",
+    "type": "function",
+    "name": "wrap",
+    "file": "real_repo/source/tenacity/tenacity/__init__.py",
+    "lineno": 781
+  },
+  {
+    "id": "module:_utils",
+    "type": "module",
+    "name": "_utils",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:_utils.override",
+    "type": "function",
+    "name": "override",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 34
+  },
+  {
+    "id": "class:_utils.LoggerProtocol",
+    "type": "class",
+    "name": "LoggerProtocol",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 51
+  },
+  {
+    "id": "function:_utils.LoggerProtocol.log",
+    "type": "function",
+    "name": "log",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 58
+  },
+  {
+    "id": "function:_utils.find_ordinal",
+    "type": "function",
+    "name": "find_ordinal",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 61
+  },
+  {
+    "id": "function:_utils.to_ordinal",
+    "type": "function",
+    "name": "to_ordinal",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 80
+  },
+  {
+    "id": "function:_utils.get_callback_name",
+    "type": "function",
+    "name": "get_callback_name",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 84
+  },
+  {
+    "id": "function:_utils.to_seconds",
+    "type": "function",
+    "name": "to_seconds",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 107
+  },
+  {
+    "id": "function:_utils.is_coroutine_callable",
+    "type": "function",
+    "name": "is_coroutine_callable",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 113
+  },
+  {
+    "id": "function:_utils.wrap_to_async_func",
+    "type": "function",
+    "name": "wrap_to_async_func",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 123
+  },
+  {
+    "id": "function:_utils.wrap_to_async_func.inner",
+    "type": "function",
+    "name": "inner",
+    "file": "real_repo/source/tenacity/tenacity/_utils.py",
+    "lineno": 129
+  },
+  {
+    "id": "module:after",
+    "type": "module",
+    "name": "after",
+    "file": "real_repo/source/tenacity/tenacity/after.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:after.after_nothing",
+    "type": "function",
+    "name": "after_nothing",
+    "file": "real_repo/source/tenacity/tenacity/after.py",
+    "lineno": 25
+  },
+  {
+    "id": "function:after.after_log",
+    "type": "function",
+    "name": "after_log",
+    "file": "real_repo/source/tenacity/tenacity/after.py",
+    "lineno": 29
+  },
+  {
+    "id": "function:after.after_log.log_it",
+    "type": "function",
+    "name": "log_it",
+    "file": "real_repo/source/tenacity/tenacity/after.py",
+    "lineno": 36
+  },
+  {
+    "id": "module:asyncio.__init__",
+    "type": "module",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:asyncio.__init__._portable_async_sleep",
+    "type": "function",
+    "name": "_portable_async_sleep",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 57
+  },
+  {
+    "id": "class:asyncio.__init__.AsyncRetrying",
+    "type": "class",
+    "name": "AsyncRetrying",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 75
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 76
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 113
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying._add_action_func",
+    "type": "function",
+    "name": "_add_action_func",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 144
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying._run_retry",
+    "type": "function",
+    "name": "_run_retry",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 148
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying._run_wait",
+    "type": "function",
+    "name": "_run_wait",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 154
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying._run_stop",
+    "type": "function",
+    "name": "_run_stop",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 165
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.iter",
+    "type": "function",
+    "name": "iter",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 172
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.__iter__",
+    "type": "function",
+    "name": "__iter__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 180
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.__aiter__",
+    "type": "function",
+    "name": "__aiter__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 183
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "type": "function",
+    "name": "__anext__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 193
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "type": "function",
+    "name": "wraps",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 216
+  },
+  {
+    "id": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "type": "function",
+    "name": "async_wrapped",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/__init__.py",
+    "lineno": 223
+  },
+  {
+    "id": "module:asyncio.retry",
+    "type": "module",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:asyncio.retry.async_retry_base",
+    "type": "class",
+    "name": "async_retry_base",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 26
+  },
+  {
+    "id": "function:asyncio.retry.async_retry_base.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 31
+  },
+  {
+    "id": "function:asyncio.retry.async_retry_base.__and__",
+    "type": "function",
+    "name": "__and__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 35
+  },
+  {
+    "id": "function:asyncio.retry.async_retry_base.__rand__",
+    "type": "function",
+    "name": "__rand__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 41
+  },
+  {
+    "id": "function:asyncio.retry.async_retry_base.__or__",
+    "type": "function",
+    "name": "__or__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 47
+  },
+  {
+    "id": "function:asyncio.retry.async_retry_base.__ror__",
+    "type": "function",
+    "name": "__ror__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 53
+  },
+  {
+    "id": "class:asyncio.retry.retry_if_exception",
+    "type": "class",
+    "name": "retry_if_exception",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 64
+  },
+  {
+    "id": "function:asyncio.retry.retry_if_exception.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 67
+  },
+  {
+    "id": "function:asyncio.retry.retry_if_exception.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 73
+  },
+  {
+    "id": "class:asyncio.retry.retry_if_result",
+    "type": "class",
+    "name": "retry_if_result",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 85
+  },
+  {
+    "id": "function:asyncio.retry.retry_if_result.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 88
+  },
+  {
+    "id": "function:asyncio.retry.retry_if_result.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 94
+  },
+  {
+    "id": "class:asyncio.retry.retry_any",
+    "type": "class",
+    "name": "retry_any",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 103
+  },
+  {
+    "id": "function:asyncio.retry.retry_any.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 106
+  },
+  {
+    "id": "function:asyncio.retry.retry_any.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 110
+  },
+  {
+    "id": "function:asyncio.retry.retry_any.__ror__",
+    "type": "function",
+    "name": "__ror__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 119
+  },
+  {
+    "id": "class:asyncio.retry.retry_all",
+    "type": "class",
+    "name": "retry_all",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 127
+  },
+  {
+    "id": "function:asyncio.retry.retry_all.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 130
+  },
+  {
+    "id": "function:asyncio.retry.retry_all.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 134
+  },
+  {
+    "id": "function:asyncio.retry.retry_all.__rand__",
+    "type": "function",
+    "name": "__rand__",
+    "file": "real_repo/source/tenacity/tenacity/asyncio/retry.py",
+    "lineno": 143
+  },
+  {
+    "id": "module:before",
+    "type": "module",
+    "name": "before",
+    "file": "real_repo/source/tenacity/tenacity/before.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:before.before_nothing",
+    "type": "function",
+    "name": "before_nothing",
+    "file": "real_repo/source/tenacity/tenacity/before.py",
+    "lineno": 25
+  },
+  {
+    "id": "function:before.before_log",
+    "type": "function",
+    "name": "before_log",
+    "file": "real_repo/source/tenacity/tenacity/before.py",
+    "lineno": 29
+  },
+  {
+    "id": "function:before.before_log.log_it",
+    "type": "function",
+    "name": "log_it",
+    "file": "real_repo/source/tenacity/tenacity/before.py",
+    "lineno": 34
+  },
+  {
+    "id": "module:before_sleep",
+    "type": "module",
+    "name": "before_sleep",
+    "file": "real_repo/source/tenacity/tenacity/before_sleep.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:before_sleep.before_sleep_nothing",
+    "type": "function",
+    "name": "before_sleep_nothing",
+    "file": "real_repo/source/tenacity/tenacity/before_sleep.py",
+    "lineno": 26
+  },
+  {
+    "id": "function:before_sleep.before_sleep_log",
+    "type": "function",
+    "name": "before_sleep_log",
+    "file": "real_repo/source/tenacity/tenacity/before_sleep.py",
+    "lineno": 30
+  },
+  {
+    "id": "function:before_sleep.before_sleep_log.log_it",
+    "type": "function",
+    "name": "log_it",
+    "file": "real_repo/source/tenacity/tenacity/before_sleep.py",
+    "lineno": 38
+  },
+  {
+    "id": "module:nap",
+    "type": "module",
+    "name": "nap",
+    "file": "real_repo/source/tenacity/tenacity/nap.py",
+    "lineno": 0
+  },
+  {
+    "id": "function:nap.sleep",
+    "type": "function",
+    "name": "sleep",
+    "file": "real_repo/source/tenacity/tenacity/nap.py",
+    "lineno": 25
+  },
+  {
+    "id": "class:nap.sleep_using_event",
+    "type": "class",
+    "name": "sleep_using_event",
+    "file": "real_repo/source/tenacity/tenacity/nap.py",
+    "lineno": 34
+  },
+  {
+    "id": "function:nap.sleep_using_event.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/nap.py",
+    "lineno": 37
+  },
+  {
+    "id": "function:nap.sleep_using_event.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/nap.py",
+    "lineno": 40
+  },
+  {
+    "id": "module:retry",
+    "type": "module",
+    "name": "retry",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:retry.retry_base",
+    "type": "class",
+    "name": "retry_base",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 27
+  },
+  {
+    "id": "function:retry.retry_base.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 31
+  },
+  {
+    "id": "function:retry.retry_base.__and__",
+    "type": "function",
+    "name": "__and__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 34
+  },
+  {
+    "id": "function:retry.retry_base.__rand__",
+    "type": "function",
+    "name": "__rand__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 42
+  },
+  {
+    "id": "function:retry.retry_base.__or__",
+    "type": "function",
+    "name": "__or__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 48
+  },
+  {
+    "id": "function:retry.retry_base.__ror__",
+    "type": "function",
+    "name": "__ror__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 56
+  },
+  {
+    "id": "class:retry._retry_never",
+    "type": "class",
+    "name": "_retry_never",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 66
+  },
+  {
+    "id": "function:retry._retry_never.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 70
+  },
+  {
+    "id": "class:retry._retry_always",
+    "type": "class",
+    "name": "_retry_always",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 77
+  },
+  {
+    "id": "function:retry._retry_always.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 81
+  },
+  {
+    "id": "class:retry.retry_if_exception",
+    "type": "class",
+    "name": "retry_if_exception",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 88
+  },
+  {
+    "id": "function:retry.retry_if_exception.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 91
+  },
+  {
+    "id": "function:retry.retry_if_exception.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 95
+  },
+  {
+    "id": "class:retry.retry_if_exception_type",
+    "type": "class",
+    "name": "retry_if_exception_type",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 107
+  },
+  {
+    "id": "function:retry.retry_if_exception_type.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 110
+  },
+  {
+    "id": "function:retry.retry_if_exception_type._check",
+    "type": "function",
+    "name": "_check",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 118
+  },
+  {
+    "id": "class:retry.retry_if_not_exception_type",
+    "type": "class",
+    "name": "retry_if_not_exception_type",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 122
+  },
+  {
+    "id": "function:retry.retry_if_not_exception_type.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 125
+  },
+  {
+    "id": "function:retry.retry_if_not_exception_type._check",
+    "type": "function",
+    "name": "_check",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 133
+  },
+  {
+    "id": "class:retry.retry_unless_exception_type",
+    "type": "class",
+    "name": "retry_unless_exception_type",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 137
+  },
+  {
+    "id": "function:retry.retry_unless_exception_type.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 140
+  },
+  {
+    "id": "function:retry.retry_unless_exception_type._check",
+    "type": "function",
+    "name": "_check",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 148
+  },
+  {
+    "id": "function:retry.retry_unless_exception_type.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 152
+  },
+  {
+    "id": "class:retry.retry_if_exception_cause_type",
+    "type": "class",
+    "name": "retry_if_exception_cause_type",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 166
+  },
+  {
+    "id": "function:retry.retry_if_exception_cause_type.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 173
+  },
+  {
+    "id": "function:retry.retry_if_exception_cause_type.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 181
+  },
+  {
+    "id": "class:retry.retry_if_result",
+    "type": "class",
+    "name": "retry_if_result",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 200
+  },
+  {
+    "id": "function:retry.retry_if_result.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 203
+  },
+  {
+    "id": "function:retry.retry_if_result.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 207
+  },
+  {
+    "id": "class:retry.retry_if_not_result",
+    "type": "class",
+    "name": "retry_if_not_result",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 216
+  },
+  {
+    "id": "function:retry.retry_if_not_result.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 219
+  },
+  {
+    "id": "function:retry.retry_if_not_result.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 223
+  },
+  {
+    "id": "class:retry.retry_if_exception_message",
+    "type": "class",
+    "name": "retry_if_exception_message",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 232
+  },
+  {
+    "id": "function:retry.retry_if_exception_message.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 235
+  },
+  {
+    "id": "function:retry.retry_if_exception_message._check",
+    "type": "function",
+    "name": "_check",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 256
+  },
+  {
+    "id": "class:retry.retry_if_not_exception_message",
+    "type": "class",
+    "name": "retry_if_not_exception_message",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 263
+  },
+  {
+    "id": "function:retry.retry_if_not_exception_message._check",
+    "type": "function",
+    "name": "_check",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 267
+  },
+  {
+    "id": "function:retry.retry_if_not_exception_message.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 271
+  },
+  {
+    "id": "class:retry.retry_any",
+    "type": "class",
+    "name": "retry_any",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 284
+  },
+  {
+    "id": "function:retry.retry_any.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 287
+  },
+  {
+    "id": "function:retry.retry_any.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 291
+  },
+  {
+    "id": "function:retry.retry_any.__ror__",
+    "type": "function",
+    "name": "__ror__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 295
+  },
+  {
+    "id": "class:retry.retry_all",
+    "type": "class",
+    "name": "retry_all",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 301
+  },
+  {
+    "id": "function:retry.retry_all.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 304
+  },
+  {
+    "id": "function:retry.retry_all.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 308
+  },
+  {
+    "id": "function:retry.retry_all.__rand__",
+    "type": "function",
+    "name": "__rand__",
+    "file": "real_repo/source/tenacity/tenacity/retry.py",
+    "lineno": 312
+  },
+  {
+    "id": "module:stop",
+    "type": "module",
+    "name": "stop",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:stop.stop_base",
+    "type": "class",
+    "name": "stop_base",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 28
+  },
+  {
+    "id": "function:stop.stop_base.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 32
+  },
+  {
+    "id": "function:stop.stop_base.__and__",
+    "type": "function",
+    "name": "__and__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 35
+  },
+  {
+    "id": "function:stop.stop_base.__or__",
+    "type": "function",
+    "name": "__or__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 38
+  },
+  {
+    "id": "class:stop.stop_any",
+    "type": "class",
+    "name": "stop_any",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 45
+  },
+  {
+    "id": "function:stop.stop_any.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 48
+  },
+  {
+    "id": "function:stop.stop_any.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 52
+  },
+  {
+    "id": "class:stop.stop_all",
+    "type": "class",
+    "name": "stop_all",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 56
+  },
+  {
+    "id": "function:stop.stop_all.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 59
+  },
+  {
+    "id": "function:stop.stop_all.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 63
+  },
+  {
+    "id": "class:stop._stop_never",
+    "type": "class",
+    "name": "_stop_never",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 67
+  },
+  {
+    "id": "function:stop._stop_never.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 71
+  },
+  {
+    "id": "class:stop.stop_when_event_set",
+    "type": "class",
+    "name": "stop_when_event_set",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 78
+  },
+  {
+    "id": "function:stop.stop_when_event_set.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 81
+  },
+  {
+    "id": "function:stop.stop_when_event_set.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 85
+  },
+  {
+    "id": "class:stop.stop_after_attempt",
+    "type": "class",
+    "name": "stop_after_attempt",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 89
+  },
+  {
+    "id": "function:stop.stop_after_attempt.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 92
+  },
+  {
+    "id": "function:stop.stop_after_attempt.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 96
+  },
+  {
+    "id": "class:stop.stop_after_delay",
+    "type": "class",
+    "name": "stop_after_delay",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 100
+  },
+  {
+    "id": "function:stop.stop_after_delay.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 110
+  },
+  {
+    "id": "function:stop.stop_after_delay.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 114
+  },
+  {
+    "id": "class:stop.stop_before_delay",
+    "type": "class",
+    "name": "stop_before_delay",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 120
+  },
+  {
+    "id": "function:stop.stop_before_delay.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 128
+  },
+  {
+    "id": "function:stop.stop_before_delay.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/stop.py",
+    "lineno": 132
+  },
+  {
+    "id": "module:tornadoweb",
+    "type": "module",
+    "name": "tornadoweb",
+    "file": "real_repo/source/tenacity/tenacity/tornadoweb.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:tornadoweb.TornadoRetrying",
+    "type": "class",
+    "name": "TornadoRetrying",
+    "file": "real_repo/source/tenacity/tenacity/tornadoweb.py",
+    "lineno": 29
+  },
+  {
+    "id": "function:tornadoweb.TornadoRetrying.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/tornadoweb.py",
+    "lineno": 32
+  },
+  {
+    "id": "function:tornadoweb.TornadoRetrying.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/tornadoweb.py",
+    "lineno": 42
+  },
+  {
+    "id": "module:wait",
+    "type": "module",
+    "name": "wait",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 0
+  },
+  {
+    "id": "class:wait.wait_base",
+    "type": "class",
+    "name": "wait_base",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 30
+  },
+  {
+    "id": "function:wait.wait_base.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 34
+  },
+  {
+    "id": "function:wait.wait_base.__add__",
+    "type": "function",
+    "name": "__add__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 37
+  },
+  {
+    "id": "function:wait.wait_base.__radd__",
+    "type": "function",
+    "name": "__radd__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 44
+  },
+  {
+    "id": "class:wait.wait_fixed",
+    "type": "class",
+    "name": "wait_fixed",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 61
+  },
+  {
+    "id": "function:wait.wait_fixed.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 64
+  },
+  {
+    "id": "function:wait.wait_fixed.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 68
+  },
+  {
+    "id": "class:wait.wait_none",
+    "type": "class",
+    "name": "wait_none",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 72
+  },
+  {
+    "id": "function:wait.wait_none.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 75
+  },
+  {
+    "id": "class:wait.wait_random",
+    "type": "class",
+    "name": "wait_random",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 79
+  },
+  {
+    "id": "function:wait.wait_random.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 82
+  },
+  {
+    "id": "function:wait.wait_random.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 89
+  },
+  {
+    "id": "class:wait.wait_combine",
+    "type": "class",
+    "name": "wait_combine",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 95
+  },
+  {
+    "id": "function:wait.wait_combine.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 98
+  },
+  {
+    "id": "function:wait.wait_combine.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 102
+  },
+  {
+    "id": "class:wait.wait_chain",
+    "type": "class",
+    "name": "wait_chain",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 110
+  },
+  {
+    "id": "function:wait.wait_chain.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 126
+  },
+  {
+    "id": "function:wait.wait_chain.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 132
+  },
+  {
+    "id": "class:wait.wait_exception",
+    "type": "class",
+    "name": "wait_exception",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 138
+  },
+  {
+    "id": "function:wait.wait_exception.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 164
+  },
+  {
+    "id": "function:wait.wait_exception.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 168
+  },
+  {
+    "id": "class:wait.wait_incrementing",
+    "type": "class",
+    "name": "wait_incrementing",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 178
+  },
+  {
+    "id": "function:wait.wait_incrementing.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 185
+  },
+  {
+    "id": "function:wait.wait_incrementing.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 196
+  },
+  {
+    "id": "class:wait.wait_exponential",
+    "type": "class",
+    "name": "wait_exponential",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 201
+  },
+  {
+    "id": "function:wait.wait_exponential.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 214
+  },
+  {
+    "id": "function:wait.wait_exponential.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 227
+  },
+  {
+    "id": "class:wait.wait_random_exponential",
+    "type": "class",
+    "name": "wait_random_exponential",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 247
+  },
+  {
+    "id": "function:wait.wait_random_exponential.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 274
+  },
+  {
+    "id": "class:wait.wait_exponential_jitter",
+    "type": "class",
+    "name": "wait_exponential_jitter",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 279
+  },
+  {
+    "id": "function:wait.wait_exponential_jitter.__init__",
+    "type": "function",
+    "name": "__init__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 291
+  },
+  {
+    "id": "function:wait.wait_exponential_jitter.__call__",
+    "type": "function",
+    "name": "__call__",
+    "file": "real_repo/source/tenacity/tenacity/wait.py",
+    "lineno": 320
+  },
+  {
+    "id": "external:dataclasses",
+    "type": "external",
+    "name": "dataclasses",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:functools",
+    "type": "external",
+    "name": "functools",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:sys",
+    "type": "external",
+    "name": "sys",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:threading",
+    "type": "external",
+    "name": "threading",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:time",
+    "type": "external",
+    "name": "time",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:typing",
+    "type": "external",
+    "name": "typing",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:warnings",
+    "type": "external",
+    "name": "warnings",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:ABC",
+    "type": "external",
+    "name": "ABC",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:abstractmethod",
+    "type": "external",
+    "name": "abstractmethod",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:futures",
+    "type": "external",
+    "name": "futures",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:retry_always",
+    "type": "external",
+    "name": "retry_always",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:retry_never",
+    "type": "external",
+    "name": "retry_never",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:stop_never",
+    "type": "external",
+    "name": "stop_never",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:tornado",
+    "type": "external",
+    "name": "tornado",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Self",
+    "type": "external",
+    "name": "Self",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:types",
+    "type": "external",
+    "name": "types",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:asyncio",
+    "type": "external",
+    "name": "asyncio",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:RetryBaseT",
+    "type": "external",
+    "name": "RetryBaseT",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:StopBaseT",
+    "type": "external",
+    "name": "StopBaseT",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:WaitBaseT",
+    "type": "external",
+    "name": "WaitBaseT",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:TypeVar",
+    "type": "external",
+    "name": "TypeVar",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:ParamSpec",
+    "type": "external",
+    "name": "ParamSpec",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:field",
+    "type": "external",
+    "name": "field",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:dataclass",
+    "type": "external",
+    "name": "dataclass",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Exception",
+    "type": "external",
+    "name": "Exception",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:object",
+    "type": "external",
+    "name": "object",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:float",
+    "type": "external",
+    "name": "float",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:join",
+    "type": "external",
+    "name": "join",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:getattr",
+    "type": "external",
+    "name": "getattr",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:repr",
+    "type": "external",
+    "name": "repr",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:super",
+    "type": "external",
+    "name": "super",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:exception",
+    "type": "external",
+    "name": "exception",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:isinstance",
+    "type": "external",
+    "name": "isinstance",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:with_traceback",
+    "type": "external",
+    "name": "with_traceback",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:result",
+    "type": "external",
+    "name": "result",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:local",
+    "type": "external",
+    "name": "local",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:__class__",
+    "type": "external",
+    "name": "__class__",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:items",
+    "type": "external",
+    "name": "items",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:update",
+    "type": "external",
+    "name": "update",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:id",
+    "type": "external",
+    "name": "id",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:hasattr",
+    "type": "external",
+    "name": "hasattr",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:cast",
+    "type": "external",
+    "name": "cast",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:f",
+    "type": "external",
+    "name": "f",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:clear",
+    "type": "external",
+    "name": "clear",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:monotonic",
+    "type": "external",
+    "name": "monotonic",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:append",
+    "type": "external",
+    "name": "append",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:action",
+    "type": "external",
+    "name": "action",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:retry_error_cls",
+    "type": "external",
+    "name": "retry_error_cls",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:fn",
+    "type": "external",
+    "name": "fn",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:exc_info",
+    "type": "external",
+    "name": "exc_info",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Any]",
+    "type": "external",
+    "name": "Any]",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:cls",
+    "type": "external",
+    "name": "cls",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:str",
+    "type": "external",
+    "name": "str",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:round",
+    "type": "external",
+    "name": "round",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Protocol[P, R]",
+    "type": "external",
+    "name": "Protocol[P, R]",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Protocol",
+    "type": "external",
+    "name": "Protocol",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:len",
+    "type": "external",
+    "name": "len",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:callable",
+    "type": "external",
+    "name": "callable",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:warn",
+    "type": "external",
+    "name": "warn",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:get",
+    "type": "external",
+    "name": "get",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:is_coroutine_function",
+    "type": "external",
+    "name": "is_coroutine_function",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:contextlib",
+    "type": "external",
+    "name": "contextlib",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:inspect",
+    "type": "external",
+    "name": "inspect",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:timedelta",
+    "type": "external",
+    "name": "timedelta",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:suppress",
+    "type": "external",
+    "name": "suppress",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:insert",
+    "type": "external",
+    "name": "insert",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:total_seconds",
+    "type": "external",
+    "name": "total_seconds",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:isclass",
+    "type": "external",
+    "name": "isclass",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:iscoroutinefunction",
+    "type": "external",
+    "name": "iscoroutinefunction",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:call",
+    "type": "external",
+    "name": "call",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:tenacity",
+    "type": "external",
+    "name": "tenacity",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:sniffio",
+    "type": "external",
+    "name": "sniffio",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:trio",
+    "type": "external",
+    "name": "trio",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:current_async_library",
+    "type": "external",
+    "name": "current_async_library",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:TypeError",
+    "type": "external",
+    "name": "TypeError",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:abc",
+    "type": "external",
+    "name": "abc",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:RuntimeError",
+    "type": "external",
+    "name": "RuntimeError",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:predicate",
+    "type": "external",
+    "name": "predicate",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:traceback",
+    "type": "external",
+    "name": "traceback",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:format_exception",
+    "type": "external",
+    "name": "format_exception",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:type",
+    "type": "external",
+    "name": "type",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:rstrip",
+    "type": "external",
+    "name": "rstrip",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:re",
+    "type": "external",
+    "name": "re",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:set",
+    "type": "external",
+    "name": "set",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:add",
+    "type": "external",
+    "name": "add",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:compile",
+    "type": "external",
+    "name": "compile",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:bool",
+    "type": "external",
+    "name": "bool",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:match",
+    "type": "external",
+    "name": "match",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:any",
+    "type": "external",
+    "name": "any",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:r",
+    "type": "external",
+    "name": "r",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:all",
+    "type": "external",
+    "name": "all",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:x",
+    "type": "external",
+    "name": "x",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:is_set",
+    "type": "external",
+    "name": "is_set",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:gen",
+    "type": "external",
+    "name": "gen",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:Return",
+    "type": "external",
+    "name": "Return",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:math",
+    "type": "external",
+    "name": "math",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:random",
+    "type": "external",
+    "name": "random",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:sum",
+    "type": "external",
+    "name": "sum",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:ValueError",
+    "type": "external",
+    "name": "ValueError",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:min",
+    "type": "external",
+    "name": "min",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:max",
+    "type": "external",
+    "name": "max",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:wait_func",
+    "type": "external",
+    "name": "wait_func",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:isfinite",
+    "type": "external",
+    "name": "isfinite",
+    "file": null,
+    "lineno": null
+  },
+  {
+    "id": "external:uniform",
+    "type": "external",
+    "name": "uniform",
+    "file": null,
+    "lineno": null
+  }
+]

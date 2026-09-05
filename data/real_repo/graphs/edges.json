@@ -1,0 +1,4192 @@
+[
+  {
+    "source": "module:__init__",
+    "target": "external:dataclasses",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:functools",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:sys",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:threading",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:time",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:warnings",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:ABC",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:abstractmethod",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:futures",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:after.after_log",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:after.after_nothing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:before.before_log",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:before.before_nothing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:before_sleep.before_sleep_log",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:before_sleep.before_sleep_nothing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:nap.sleep",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:nap.sleep_using_event",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:retry_always",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_base",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_exception_cause_type",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_exception_message",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_exception_type",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_not_exception_message",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_not_exception_type",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_if_not_result",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:asyncio.retry.retry_if_result",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:retry_never",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:retry.retry_unless_exception_type",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_after_attempt",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_after_delay",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_all",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_any",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_before_delay",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:stop_never",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:stop.stop_when_event_set",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_chain",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_combine",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_exception",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_exponential",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_exponential_jitter",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_fixed",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_incrementing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_none",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_random",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_random_exponential",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:wait.wait_random_exponential",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:tornado",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__._has_tornado",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:Self",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:Self",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:types",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:asyncio",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:RetryBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:StopBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:WaitBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:ParamSpec",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.IterState",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.IterState",
+    "target": "external:field",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.IterState",
+    "target": "function:__init__.IterState.reset",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.IterState",
+    "target": "external:dataclass",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.TryAgain",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.TryAgain",
+    "target": "external:Exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:object",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.DoAttempt",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.DoSleep",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.DoSleep",
+    "target": "external:float",
+    "relation": "inherits"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.BaseAction",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.BaseAction",
+    "target": "function:__init__.BaseAction.__repr__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseAction.__repr__",
+    "target": "external:join",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseAction.__repr__",
+    "target": "external:getattr",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseAction",
+    "target": "function:__init__.BaseAction.__str__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseAction.__str__",
+    "target": "external:repr",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.RetryAction",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.RetryAction",
+    "target": "class:__init__.BaseAction",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__.RetryAction",
+    "target": "function:__init__.RetryAction.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryAction.__init__",
+    "target": "external:float",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "external:object",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__._first_set",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.RetryError",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.RetryError",
+    "target": "external:Exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__.RetryError",
+    "target": "function:__init__.RetryError.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryError.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryError.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryError",
+    "target": "function:__init__.RetryError.reraise",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryError.reraise",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryError.reraise",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryError.reraise",
+    "target": "external:with_traceback",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryError.reraise",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryError",
+    "target": "function:__init__.RetryError.__str__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.AttemptManager",
+    "target": "function:__init__.AttemptManager.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.AttemptManager",
+    "target": "function:__init__.AttemptManager.__enter__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.AttemptManager",
+    "target": "function:__init__.AttemptManager.__exit__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.AttemptManager.__exit__",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.AttemptManager.__exit__",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.AttemptManager",
+    "target": "function:__init__.AttemptManager.__aenter__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.AttemptManager",
+    "target": "function:__init__.AttemptManager.__aexit__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.AttemptManager.__aexit__",
+    "target": "function:__init__.AttemptManager.__exit__",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "external:ABC",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__init__",
+    "target": "class:wait.wait_none",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__init__",
+    "target": "class:retry.retry_if_exception_type",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__init__",
+    "target": "external:local",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "external:__class__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.copy",
+    "target": "function:__init__._first_set",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__getstate__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__getstate__",
+    "target": "external:items",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__setstate__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__setstate__",
+    "target": "external:update",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__setstate__",
+    "target": "external:local",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__str__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__repr__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__repr__",
+    "target": "external:id",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.statistics",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.statistics",
+    "target": "external:hasattr",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.statistics",
+    "target": "external:cast",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.iter_state",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.iter_state",
+    "target": "external:hasattr",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.iter_state",
+    "target": "class:__init__.IterState",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps",
+    "target": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "target": "external:f",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "target": "external:clear",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.wrapped_f",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps",
+    "target": "function:__init__.BaseRetrying.wraps.retry_with",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.retry_with",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps.retry_with",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.wraps",
+    "target": "external:cast",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.begin",
+    "target": "external:clear",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.begin",
+    "target": "external:monotonic",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._add_action_func",
+    "target": "external:append",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._run_retry",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._run_retry",
+    "target": "function:__init__.retry",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._run_wait",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._run_wait",
+    "target": "module:wait",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._run_stop",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._run_stop",
+    "target": "module:stop",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.iter",
+    "target": "function:__init__.BaseRetrying._begin_iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.iter",
+    "target": "external:action",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._begin_iter",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "function:__init__.IterState.reset",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "class:__init__.DoAttempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._begin_iter",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_retry_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "target": "external:cast",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "target": "external:retry_error_cls",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "target": "function:__init__.RetryError.reraise",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._post_stop_check_actions.next_action",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions.next_action",
+    "target": "class:__init__.RetryAction",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "function:__init__.BaseRetrying._add_action_func",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying._post_stop_check_actions",
+    "target": "class:__init__.DoSleep",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__iter__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.BaseRetrying.__iter__",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.BaseRetrying",
+    "target": "function:__init__.BaseRetrying.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.Retrying",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.Retrying",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__.Retrying",
+    "target": "function:__init__.Retrying.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "external:exc_info",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Retrying.__call__",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.Future",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.Future",
+    "target": "external:Any]",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__.Future",
+    "target": "function:__init__.Future.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.Future.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Future.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.Future",
+    "target": "function:__init__.Future.failed",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.Future.failed",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.Future",
+    "target": "function:__init__.Future.construct",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.Future.construct",
+    "target": "external:cls",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Future.construct",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.Future.construct",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__init__",
+    "target": "external:monotonic",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.get_fn_name",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryCallState.get_fn_name",
+    "target": "function:_utils.get_callback_name",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.get_fn_name",
+    "target": "external:str",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.seconds_since_start",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_result",
+    "target": "external:monotonic",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_result",
+    "target": "class:__init__.Future",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_result",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_exception",
+    "target": "external:monotonic",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_exception",
+    "target": "class:__init__.Future",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.set_exception",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "class:__init__.RetryCallState",
+    "target": "function:__init__.RetryCallState.__repr__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__repr__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__repr__",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__repr__",
+    "target": "external:float",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__repr__",
+    "target": "external:round",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.RetryCallState.__repr__",
+    "target": "external:id",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__._RetryDecorated",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._RetryDecorated",
+    "target": "external:Protocol[P, R]",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__._RetryDecorated",
+    "target": "function:__init__._RetryDecorated.retry_with",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._RetryDecorated",
+    "target": "function:__init__._RetryDecorated.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._RetryDecorated",
+    "target": "function:__init__._RetryDecorated.__get__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._RetryDecorated",
+    "target": "function:__init__._RetryDecorated.__get__#2",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:__init__._AsyncRetryDecorator",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._AsyncRetryDecorator",
+    "target": "external:Protocol",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:__init__._AsyncRetryDecorator",
+    "target": "function:__init__._AsyncRetryDecorator.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._AsyncRetryDecorator",
+    "target": "function:__init__._AsyncRetryDecorator.__call__#2",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._AsyncRetryDecorator",
+    "target": "function:__init__._AsyncRetryDecorator.__call__#3",
+    "relation": "contains"
+  },
+  {
+    "source": "class:__init__._AsyncRetryDecorator",
+    "target": "function:__init__._AsyncRetryDecorator.__call__#4",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__.retry",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__.retry#2",
+    "relation": "contains"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__.retry#3",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.retry#3",
+    "target": "class:wait.wait_none",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry#3",
+    "target": "class:retry.retry_if_exception_type",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__.retry#4",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.retry#4",
+    "target": "external:len",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry#4",
+    "target": "external:callable",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry#4",
+    "target": "function:__init__.retry",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry#4",
+    "target": "function:__init__.retry.wrap",
+    "relation": "contains"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "external:warn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "external:get",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "function:_utils.is_coroutine_callable",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "function:_utils.is_coroutine_callable",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "class:asyncio.__init__.AsyncRetrying",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "function:__init__._has_tornado",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "external:hasattr",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "external:is_coroutine_function",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "class:tornadoweb.TornadoRetrying",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "class:__init__.Retrying",
+    "relation": "calls"
+  },
+  {
+    "source": "function:__init__.retry.wrap",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:asyncio.__init__.AsyncRetrying",
+    "relation": "imports"
+  },
+  {
+    "source": "module:__init__",
+    "target": "function:__init__._has_tornado",
+    "relation": "calls"
+  },
+  {
+    "source": "module:__init__",
+    "target": "class:tornadoweb.TornadoRetrying",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:contextlib",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:functools",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:inspect",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:sys",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:timedelta",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:_utils",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.override",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.override",
+    "target": "external:suppress",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "class:_utils.LoggerProtocol",
+    "relation": "contains"
+  },
+  {
+    "source": "class:_utils.LoggerProtocol",
+    "target": "external:Protocol",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:_utils.LoggerProtocol",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "contains"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.find_ordinal",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.find_ordinal",
+    "target": "function:_utils.find_ordinal",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.to_ordinal",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.to_ordinal",
+    "target": "function:_utils.find_ordinal",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.get_callback_name",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:append",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:suppress",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:append",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:repr",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:suppress",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:insert",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.get_callback_name",
+    "target": "external:join",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.to_seconds",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.to_seconds",
+    "target": "external:float",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.to_seconds",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.to_seconds",
+    "target": "external:total_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.is_coroutine_callable",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.is_coroutine_callable",
+    "target": "external:isclass",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.is_coroutine_callable",
+    "target": "external:iscoroutinefunction",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.is_coroutine_callable",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.is_coroutine_callable",
+    "target": "external:getattr",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.is_coroutine_callable",
+    "target": "external:iscoroutinefunction",
+    "relation": "calls"
+  },
+  {
+    "source": "module:_utils",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.wrap_to_async_func",
+    "target": "function:_utils.is_coroutine_callable",
+    "relation": "calls"
+  },
+  {
+    "source": "function:_utils.wrap_to_async_func",
+    "target": "function:_utils.wrap_to_async_func.inner",
+    "relation": "contains"
+  },
+  {
+    "source": "function:_utils.wrap_to_async_func.inner",
+    "target": "external:call",
+    "relation": "calls"
+  },
+  {
+    "source": "module:after",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:after",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:after",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:after",
+    "target": "function:after.after_nothing",
+    "relation": "contains"
+  },
+  {
+    "source": "module:after",
+    "target": "function:after.after_log",
+    "relation": "contains"
+  },
+  {
+    "source": "function:after.after_log",
+    "target": "function:after.after_log.log_it",
+    "relation": "contains"
+  },
+  {
+    "source": "function:after.after_log.log_it",
+    "target": "function:__init__.RetryCallState.get_fn_name",
+    "relation": "calls"
+  },
+  {
+    "source": "function:after.after_log.log_it",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "calls"
+  },
+  {
+    "source": "function:after.after_log.log_it",
+    "target": "function:_utils.to_ordinal",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:functools",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:sys",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:tenacity",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.DoAttempt",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.DoSleep",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__.RetryError",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:__init__._RetryDecorated",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "function:after.after_nothing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "function:before.before_nothing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:RetryBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:asyncio.retry.retry_if_result",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:RetryBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:StopBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:WaitBaseT",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:ParamSpec",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "function:asyncio.__init__._portable_async_sleep",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "external:sniffio",
+    "relation": "imports"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "external:trio",
+    "relation": "imports"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "external:current_async_library",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "external:asyncio",
+    "relation": "imports"
+  },
+  {
+    "source": "function:asyncio.__init__._portable_async_sleep",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.__init__",
+    "target": "class:asyncio.__init__.AsyncRetrying",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "target": "class:wait.wait_none",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "target": "class:retry.retry_if_exception_type",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:_utils.is_coroutine_callable",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:exc_info",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__call__",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying._add_action_func",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying._add_action_func",
+    "target": "external:append",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying._add_action_func",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying._run_retry",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying._run_retry",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying._run_wait",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying._run_wait",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying._run_stop",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying._run_stop",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.iter",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.iter",
+    "target": "function:__init__.BaseRetrying._begin_iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.iter",
+    "target": "external:action",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.__iter__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__iter__",
+    "target": "external:TypeError",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.__aiter__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__aiter__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__aiter__",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__aiter__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "class:__init__.AttemptManager",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.__anext__",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.__init__.AsyncRetrying",
+    "target": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "target": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "target": "external:clear",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "target": "function:__init__.BaseRetrying.copy",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+    "target": "function:__init__.BaseRetrying.wraps",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.__init__.AsyncRetrying.wraps",
+    "target": "external:cast",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "external:abc",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:retry.retry_base",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:asyncio.retry.async_retry_base",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "function:asyncio.retry.async_retry_base.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "function:asyncio.retry.async_retry_base.__and__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.async_retry_base.__and__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "function:asyncio.retry.async_retry_base.__rand__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.async_retry_base.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "function:asyncio.retry.async_retry_base.__or__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.async_retry_base.__or__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.retry.async_retry_base",
+    "target": "function:asyncio.retry.async_retry_base.__ror__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.async_retry_base.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_exception",
+    "target": "class:asyncio.retry.async_retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_exception",
+    "target": "function:asyncio.retry.retry_if_exception.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_exception",
+    "target": "function:asyncio.retry.retry_if_exception.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_exception.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_exception.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:asyncio.retry.retry_if_result",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_result",
+    "target": "class:asyncio.retry.async_retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_result",
+    "target": "function:asyncio.retry.retry_if_result.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_if_result",
+    "target": "function:asyncio.retry.retry_if_result.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_result.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_result.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_if_result.__call__",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_any",
+    "target": "class:asyncio.retry.async_retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.retry.retry_any",
+    "target": "function:asyncio.retry.retry_any.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_any",
+    "target": "function:asyncio.retry.retry_any.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_any.__call__",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.retry.retry_any",
+    "target": "function:asyncio.retry.retry_any.__ror__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_any.__ror__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_any.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_any.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "module:asyncio.retry",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_all",
+    "target": "class:asyncio.retry.async_retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:asyncio.retry.retry_all",
+    "target": "function:asyncio.retry.retry_all.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:asyncio.retry.retry_all",
+    "target": "function:asyncio.retry.retry_all.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_all.__call__",
+    "target": "function:_utils.wrap_to_async_func",
+    "relation": "calls"
+  },
+  {
+    "source": "class:asyncio.retry.retry_all",
+    "target": "function:asyncio.retry.retry_all.__rand__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:asyncio.retry.retry_all.__rand__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_all.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:asyncio.retry.retry_all.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "module:before",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before",
+    "target": "function:before.before_nothing",
+    "relation": "contains"
+  },
+  {
+    "source": "module:before",
+    "target": "function:before.before_log",
+    "relation": "contains"
+  },
+  {
+    "source": "function:before.before_log",
+    "target": "function:before.before_log.log_it",
+    "relation": "contains"
+  },
+  {
+    "source": "function:before.before_log.log_it",
+    "target": "function:__init__.RetryCallState.get_fn_name",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before.before_log.log_it",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before.before_log.log_it",
+    "target": "function:_utils.to_ordinal",
+    "relation": "calls"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "external:traceback",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "function:before_sleep.before_sleep_nothing",
+    "relation": "contains"
+  },
+  {
+    "source": "module:before_sleep",
+    "target": "function:before_sleep.before_sleep_log",
+    "relation": "contains"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log",
+    "target": "function:before_sleep.before_sleep_log.log_it",
+    "relation": "contains"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "function:__init__.RetryCallState.get_fn_name",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:join",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:format_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:type",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "external:rstrip",
+    "relation": "calls"
+  },
+  {
+    "source": "function:before_sleep.before_sleep_log.log_it",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "calls"
+  },
+  {
+    "source": "module:nap",
+    "target": "external:time",
+    "relation": "imports"
+  },
+  {
+    "source": "module:nap",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:nap",
+    "target": "external:threading",
+    "relation": "imports"
+  },
+  {
+    "source": "module:nap",
+    "target": "function:nap.sleep",
+    "relation": "contains"
+  },
+  {
+    "source": "function:nap.sleep",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "module:nap",
+    "target": "class:nap.sleep_using_event",
+    "relation": "contains"
+  },
+  {
+    "source": "class:nap.sleep_using_event",
+    "target": "function:nap.sleep_using_event.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:nap.sleep_using_event",
+    "target": "function:nap.sleep_using_event.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:nap.sleep_using_event.__call__",
+    "target": "module:wait",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "external:abc",
+    "relation": "imports"
+  },
+  {
+    "source": "module:retry",
+    "target": "external:re",
+    "relation": "imports"
+  },
+  {
+    "source": "module:retry",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:retry",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_base",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "external:ABC",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "function:retry.retry_base.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "function:retry.retry_base.__and__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_base.__and__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__and__",
+    "target": "function:asyncio.retry.async_retry_base.__rand__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__and__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__and__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__and__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "function:retry.retry_base.__rand__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_base.__rand__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "function:retry.retry_base.__or__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_base.__or__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__or__",
+    "target": "function:asyncio.retry.async_retry_base.__ror__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__or__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__or__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__or__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_base",
+    "target": "function:retry.retry_base.__ror__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_base.__ror__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_base.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry._retry_never",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry._retry_never",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry._retry_never",
+    "target": "function:retry._retry_never.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry._retry_never",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry._retry_always",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry._retry_always",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry._retry_always",
+    "target": "function:retry._retry_always.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry._retry_always",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_exception",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_exception",
+    "target": "function:retry.retry_if_exception.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception",
+    "target": "function:retry.retry_if_exception.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_exception_type",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception_type",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_exception_type",
+    "target": "function:retry.retry_if_exception_type.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception_type.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_type.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_if_exception_type",
+    "target": "function:retry.retry_if_exception_type._check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception_type._check",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_not_exception_type",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_type",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_type",
+    "target": "function:retry.retry_if_not_exception_type.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_type.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_type.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_type",
+    "target": "function:retry.retry_if_not_exception_type._check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_type._check",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_unless_exception_type",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_unless_exception_type",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_unless_exception_type",
+    "target": "function:retry.retry_unless_exception_type.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_unless_exception_type",
+    "target": "function:retry.retry_unless_exception_type._check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type._check",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_unless_exception_type",
+    "target": "function:retry.retry_unless_exception_type.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_unless_exception_type.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_exception_cause_type",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception_cause_type",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_exception_cause_type",
+    "target": "function:retry.retry_if_exception_cause_type.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception_cause_type",
+    "target": "function:retry.retry_if_exception_cause_type.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:set",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:id",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:add",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:id",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_cause_type.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_result",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_result",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_result",
+    "target": "function:retry.retry_if_result.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_result",
+    "target": "function:retry.retry_if_result.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_result.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_result.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_result.__call__",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_not_result",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_not_result",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_not_result",
+    "target": "function:retry.retry_if_not_result.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_not_result",
+    "target": "function:retry.retry_if_not_result.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_not_result.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_result.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_result.__call__",
+    "target": "external:result",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_exception_message",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_exception_message",
+    "target": "class:asyncio.retry.retry_if_exception",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_exception_message",
+    "target": "function:retry.retry_if_exception_message.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message.__init__",
+    "target": "external:TypeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message.__init__",
+    "target": "external:TypeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message.__init__",
+    "target": "external:compile",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_if_exception_message",
+    "target": "function:retry.retry_if_exception_message._check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message._check",
+    "target": "external:str",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message._check",
+    "target": "external:bool",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message._check",
+    "target": "external:match",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_exception_message._check",
+    "target": "external:str",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_if_not_exception_message",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_message",
+    "target": "class:retry.retry_if_exception_message",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_message",
+    "target": "function:retry.retry_if_not_exception_message._check",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message._check",
+    "target": "function:retry.retry_if_exception_type._check",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message._check",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_if_not_exception_message",
+    "target": "function:retry.retry_if_not_exception_message.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_if_not_exception_message.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_any",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_any",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_any",
+    "target": "function:retry.retry_any.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_any",
+    "target": "function:retry.retry_any.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_any.__call__",
+    "target": "external:any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_any.__call__",
+    "target": "external:r",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_any",
+    "target": "function:retry.retry_any.__ror__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_any.__ror__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_any.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_any.__ror__",
+    "target": "class:asyncio.retry.retry_any",
+    "relation": "calls"
+  },
+  {
+    "source": "module:retry",
+    "target": "class:retry.retry_all",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_all",
+    "target": "class:retry.retry_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:retry.retry_all",
+    "target": "function:retry.retry_all.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:retry.retry_all",
+    "target": "function:retry.retry_all.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_all.__call__",
+    "target": "external:all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_all.__call__",
+    "target": "external:r",
+    "relation": "calls"
+  },
+  {
+    "source": "class:retry.retry_all",
+    "target": "function:retry.retry_all.__rand__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:retry.retry_all.__rand__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_all.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:retry.retry_all.__rand__",
+    "target": "class:asyncio.retry.retry_all",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "external:abc",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "external:threading",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_base",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_base",
+    "target": "external:ABC",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_base",
+    "target": "function:stop.stop_base.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_base",
+    "target": "function:stop.stop_base.__and__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_base.__and__",
+    "target": "class:stop.stop_all",
+    "relation": "calls"
+  },
+  {
+    "source": "class:stop.stop_base",
+    "target": "function:stop.stop_base.__or__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_base.__or__",
+    "target": "class:stop.stop_any",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_any",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_any",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_any",
+    "target": "function:stop.stop_any.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_any",
+    "target": "function:stop.stop_any.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_any.__call__",
+    "target": "external:any",
+    "relation": "calls"
+  },
+  {
+    "source": "function:stop.stop_any.__call__",
+    "target": "external:x",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_all",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_all",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_all",
+    "target": "function:stop.stop_all.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_all",
+    "target": "function:stop.stop_all.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_all.__call__",
+    "target": "external:all",
+    "relation": "calls"
+  },
+  {
+    "source": "function:stop.stop_all.__call__",
+    "target": "external:x",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop._stop_never",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop._stop_never",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop._stop_never",
+    "target": "function:stop._stop_never.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop._stop_never",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_when_event_set",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_when_event_set",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_when_event_set",
+    "target": "function:stop.stop_when_event_set.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_when_event_set",
+    "target": "function:stop.stop_when_event_set.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_when_event_set.__call__",
+    "target": "external:is_set",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_after_attempt",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_after_attempt",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_after_attempt",
+    "target": "function:stop.stop_after_attempt.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_after_attempt",
+    "target": "function:stop.stop_after_attempt.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_after_delay",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_after_delay",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_after_delay",
+    "target": "function:stop.stop_after_delay.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_after_delay.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:stop.stop_after_delay",
+    "target": "function:stop.stop_after_delay.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_after_delay.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "module:stop",
+    "target": "class:stop.stop_before_delay",
+    "relation": "contains"
+  },
+  {
+    "source": "class:stop.stop_before_delay",
+    "target": "class:stop.stop_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:stop.stop_before_delay",
+    "target": "function:stop.stop_before_delay.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_before_delay.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:stop.stop_before_delay",
+    "target": "function:stop.stop_before_delay.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:stop.stop_before_delay.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "external:sys",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "external:gen",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:__init__.DoAttempt",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:__init__.DoSleep",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:__init__.Future",
+    "relation": "imports"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "external:TypeVar",
+    "relation": "calls"
+  },
+  {
+    "source": "module:tornadoweb",
+    "target": "class:tornadoweb.TornadoRetrying",
+    "relation": "contains"
+  },
+  {
+    "source": "class:tornadoweb.TornadoRetrying",
+    "target": "class:__init__.BaseRetrying",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:tornadoweb.TornadoRetrying",
+    "target": "function:tornadoweb.TornadoRetrying.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "class:tornadoweb.TornadoRetrying",
+    "target": "function:tornadoweb.TornadoRetrying.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:__init__.BaseRetrying.begin",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "class:__init__.RetryCallState",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:__init__.BaseRetrying.iter",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "external:fn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:__init__.RetryCallState.set_exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "external:exc_info",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:__init__.RetryCallState.set_result",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:__init__.RetryCallState.prepare_for_next_attempt",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "function:nap.sleep",
+    "relation": "calls"
+  },
+  {
+    "source": "function:tornadoweb.TornadoRetrying.__call__",
+    "target": "external:Return",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "external:abc",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "external:math",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "external:random",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "external:typing",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "external:warnings",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "module:_utils",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "function:_utils.override",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:__init__.RetryCallState",
+    "relation": "imports"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_base",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_base",
+    "target": "external:ABC",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_base",
+    "target": "function:wait.wait_base.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_base",
+    "target": "function:wait.wait_base.__add__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_base.__add__",
+    "target": "class:wait.wait_combine",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_base",
+    "target": "function:wait.wait_base.__radd__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_base.__radd__",
+    "target": "external:isinstance",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_base.__radd__",
+    "target": "class:wait.wait_combine",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_fixed",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_fixed",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_fixed",
+    "target": "function:wait.wait_fixed.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_fixed.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_fixed",
+    "target": "function:wait.wait_fixed.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_none",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_none",
+    "target": "class:wait.wait_fixed",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_none",
+    "target": "function:wait.wait_none.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_none.__init__",
+    "target": "module:__init__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_none.__init__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_random",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_random",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_random",
+    "target": "function:wait.wait_random.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_random.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_random.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_random",
+    "target": "function:wait.wait_random.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_random.__call__",
+    "target": "external:random",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_combine",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_combine",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_combine",
+    "target": "function:wait.wait_combine.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_combine",
+    "target": "function:wait.wait_combine.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_combine.__call__",
+    "target": "external:float",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_combine.__call__",
+    "target": "external:sum",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_combine.__call__",
+    "target": "external:x",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_chain",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_chain",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_chain",
+    "target": "function:wait.wait_chain.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_chain.__init__",
+    "target": "external:ValueError",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_chain",
+    "target": "function:wait.wait_chain.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_chain.__call__",
+    "target": "external:min",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_chain.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_chain.__call__",
+    "target": "external:len",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_chain.__call__",
+    "target": "external:wait_func",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_exception",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_exception",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_exception",
+    "target": "function:wait.wait_exception.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_exception",
+    "target": "function:wait.wait_exception.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exception.__call__",
+    "target": "external:exception",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exception.__call__",
+    "target": "external:RuntimeError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exception.__call__",
+    "target": "external:predicate",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_incrementing",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_incrementing",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_incrementing",
+    "target": "function:wait.wait_incrementing.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_incrementing.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_incrementing.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_incrementing.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_incrementing",
+    "target": "function:wait.wait_incrementing.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_incrementing.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_incrementing.__call__",
+    "target": "external:min",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_exponential",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_exponential",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_exponential",
+    "target": "function:wait.wait_exponential.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_exponential.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_exponential",
+    "target": "function:wait.wait_exponential.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:isfinite",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "function:_utils.LoggerProtocol.log",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential.__call__",
+    "target": "external:min",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_random_exponential",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_random_exponential",
+    "target": "class:wait.wait_exponential",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_random_exponential",
+    "target": "function:wait.wait_random_exponential.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_random_exponential.__call__",
+    "target": "function:__init__.BaseRetrying.__call__",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_random_exponential.__call__",
+    "target": "external:super",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_random_exponential.__call__",
+    "target": "external:uniform",
+    "relation": "calls"
+  },
+  {
+    "source": "module:wait",
+    "target": "class:wait.wait_exponential_jitter",
+    "relation": "contains"
+  },
+  {
+    "source": "class:wait.wait_exponential_jitter",
+    "target": "class:wait.wait_base",
+    "relation": "inherits"
+  },
+  {
+    "source": "class:wait.wait_exponential_jitter",
+    "target": "function:wait.wait_exponential_jitter.__init__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__init__",
+    "target": "external:ValueError",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__init__",
+    "target": "external:warn",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__init__",
+    "target": "function:_utils.to_seconds",
+    "relation": "calls"
+  },
+  {
+    "source": "class:wait.wait_exponential_jitter",
+    "target": "function:wait.wait_exponential_jitter.__call__",
+    "relation": "contains"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__call__",
+    "target": "external:uniform",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__call__",
+    "target": "external:max",
+    "relation": "calls"
+  },
+  {
+    "source": "function:wait.wait_exponential_jitter.__call__",
+    "target": "external:min",
+    "relation": "calls"
+  }
+]
