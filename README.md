@@ -13,7 +13,7 @@
 | 7. Intent encoding                  | ✅ Complete     |
 | 8. Intent → dependency prediction   | ✅ Complete     |
 | 9. Evaluation                       | ✅ Complete     |
-| 10. Experiments + ablations         | ⬜ Not started  |
+| 10. Experiments + ablations         | ✅ Complete     |
 
 Pipeline so far:
 
@@ -121,6 +121,16 @@ working reliably on one language before adding others.
   of the shape-only `FakeEmbedder` wherever an evaluation actually needs
   different intents to produce different rankings. See "Phase 9 design
   decisions" below for why this distinction matters.
+
+- `src/experiments/intent_dataset.py` — 18 hand-written developer intents
+  against `sample_repo`'s real nodes, plus a deterministic 70/30
+  train/test `split_dataset()` for the ablation suite.
+- `src/experiments/ablations.py` — four `AblationConfig` builders (Full
+  Model, Homogeneous GCN, One-Hot Features, Untrained Baseline), each
+  changing exactly one architectural factor from the Full Model.
+- `src/experiments/run_ablations.py` — trains every trainable ablation,
+  evaluates all four on the same held-out split via `ModelEvaluator`, and
+  prints a comparative ASCII benchmark table with deltas.
 
 ## Running it
 
@@ -740,13 +750,210 @@ pytest -m evaluation      # + integration tests against the real sample_repo che
 pytest -m model           # + fully real CodeBERT path (downloads the model)
 ```
 
-## What's deliberately NOT here yet
+## Experiments & Ablations (Phase 10)
 
-Per the phased plan, everything below comes *after* Phase 9:
+`src/experiments/` isolates, one factor at a time, *why* the full
+architecture (CodeBERT + heterogeneous R-GCN + contrastive training) does
+what it does, versus three deliberate deviations from it.
 
-- Experiments + ablations (Phase 10) — e.g. re-training with a real
-  intent encoder and a larger training set, per the generalization
-  analysis above.
+### Expanded benchmark dataset (`src/experiments/intent_dataset.py`)
 
-Add those once you're ready to build each phase — the structure in the
-original architecture notes shows where each will go.
+18 hand-written, semantically varied developer intents against
+`sample_repo`'s real 8 nodes (`EXPANDED_INTENTS`) - covering every node at
+least once, several single-node targets, several cross-module targets
+(e.g. "Follow how a user's login credentials reach the database lookup" →
+both `auth.login` and `database.get_user`). This is a distinct dataset
+from Phase 8's templated training pairs and Phase 9's 4 held-out pairs -
+Phase 10 needs enough intents to *train* several ablation variants from
+scratch, then compare them on a common held-out split, which is a
+different job from either of those.
+
+`split_dataset()` deterministically shuffles (seed=7) and splits 70/30 →
+13 train / 5 test pairs. Same seed always produces the same split, so
+repeated `run_ablations.py` runs are comparable.
+
+### The four ablation configurations (`src/experiments/ablations.py`)
+
+Each config changes exactly **one** factor relative to the Full Model, so
+a metric difference can be attributed to that one factor and nothing else:
+
+| Config | Relations | Features | Trained? |
+|---|---|---|---|
+| **Full Model** | heterogeneous (`W_r` per relation) | CodeBERT (768-d) | yes |
+| **Ablation 1: Homogeneous GCN** | single shared `W` | CodeBERT (768-d) | yes |
+| **Ablation 2: One-Hot Features** | heterogeneous (`W_r`) | one-hot identity (`N`-d) | yes |
+| **Ablation 3: Untrained Baseline** | heterogeneous (`W_r`) | CodeBERT (768-d) | **no** |
+
+- **Ablation 1** merges `contains`/`calls`/`imports`/`inherits` into a
+  single relation before constructing `RGCNModel` - no new model class is
+  needed, since `RGCNLayer` with one relation *is* architecturally a
+  homogeneous GCN (one shared weight, one shared self-loop transform,
+  mean-aggregated). This isolates the value of relation-specific message
+  passing.
+- **Ablation 2** replaces CodeBERT's 768-d vectors with a static `(N, N)`
+  one-hot identity matrix - each node gets a unique but entirely
+  non-semantic feature. The R-GCN can still propagate *structural*
+  information (which nodes are connected to which), it just has no
+  information about what any node's code actually does. Isolates the
+  value of transformer-based semantics versus pure graph topology.
+- **Ablation 3** is the Full Model's own architecture, left at its random
+  initialization - `ModelTrainer` is never called on it. Isolates what
+  training itself contributes, independent of any architecture choice.
+  (This is the same untrained-baseline idea Phase 9's
+  `evaluator.build_untrained_evaluator()` uses, folded into the same
+  comparison table as the other two architecture ablations.)
+
+Ablation runs are **never** saved to `data/checkpoints/` - that directory
+holds Phase 8's canonical trained checkpoint, and overwriting it with a
+throwaway ablation run's weights would break Phase 9's
+`build_trained_evaluator()`. `run_ablations.py` never calls
+`ModelTrainer.save()`.
+
+### Running it
+
+```bash
+python -m src.experiments.run_ablations                    # offline, HashEmbedder, 50 epochs/config
+python -m src.experiments.run_ablations --real-embedder     # live CodeBERT (needs huggingface.co access)
+python -m src.experiments.run_ablations --epochs 100 --seed 3
+```
+
+Offline by default (`HashEmbedder`, not the real `CodeBERTEmbedder`), per
+the same network-aware-modularity principle Phase 9 established - pass
+`--real-embedder` when network/HuggingFace access is available.
+
+### Benchmark results (real CodeBERT, 100 epochs, seed=42) - the one that matters
+
+```
+========================================================================================
+Phase 10 Ablation Benchmark  (test set: 5 queries, dot-product scoring)
+========================================================================================
+Model                                P@1     P@3     P@5     R@1     R@3     R@5     MRR
+----------------------------------------------------------------------------------------
+Full Model (CodeBERT + R-GCN)      0.600   0.467   0.320   0.267   0.700   0.900   0.707
+Ablation 1: Homogeneous GCN        0.200   0.267   0.280   0.067   0.333   0.833   0.440
+Ablation 2: One-Hot Features       0.400   0.333   0.280   0.167   0.433   0.700   0.569
+Ablation 3: Untrained Baseline     0.200   0.267   0.320   0.067   0.567   0.900   0.517
+----------------------------------------------------------------------------------------
+Delta: 'Full Model (CodeBERT + R-GCN)' vs 'Ablation 3: Untrained Baseline':
+  P@1  +0.400  (+200.0%)
+  P@3  +0.200  (+75.0%)
+  P@5  +0.000  (+0.0%)
+  R@1  +0.200  (+300.0%)
+  R@3  +0.133  (+23.5%)
+  R@5  +0.000  (+0.0%)
+  MRR  +0.190  (+36.8%)
+========================================================================================
+```
+
+Reproduce with: `python -m src.experiments.run_ablations --real-embedder --epochs 100` (needs `huggingface.co` access).
+
+### Ablation insights
+
+**The Full Model now clearly wins, and the win is concentrated exactly
+where it should be.** P@1 = 0.600 means the single top-ranked prediction
+was correct on 3 of the 5 held-out queries - the untrained baseline only
+got 1 of 5 right at rank 1 (P@1 = 0.200). MRR (0.707 vs. 0.517, +36.8%) is
+the cleanest single summary of this: on average, the correct node shows up
+noticeably earlier in the Full Model's ranking than in any ablated variant.
+This is the qualitative difference from the earlier offline (`HashEmbedder`)
+run, where training made things *worse* than random init - see "Why the
+offline run looked broken" below for why that happened and why it's not a
+contradiction of this result.
+
+**Ablation 1 (Homogeneous GCN) is the biggest loser - worse than doing no
+training at all** (MRR 0.440 vs. the untrained baseline's 0.517). Collapsing
+`contains`/`calls`/`imports`/`inherits` into one shared weight doesn't just
+underperform the Full Model, it makes training actively counterproductive.
+A plausible read: relation-specific weights give the R-GCN useful capacity
+to keep different edge semantics separate; without that structure, training
+on a tiny dataset likely overfits in a way that doesn't transfer, leaving it
+worse off than never training at all. This is exactly the kind of finding a
+one-factor-at-a-time ablation is supposed to surface.
+
+**Ablation 2 (One-Hot Features) lands in the middle** (MRR 0.569) - better
+than untrained, better than the homogeneous variant, but well behind the
+Full Model. The heterogeneous R-GCN structure alone, even with zero code
+semantics, captures *some* transferable signal; CodeBERT's actual content
+understanding is what pushes P@1 from 0.400 to 0.600.
+
+**Caveat: P@5 and R@5 barely move across all four models** (0.28-0.32 and
+0.70-0.90) - a ceiling effect from `sample_repo`'s tiny size: with only 8
+nodes total, "top 5" is more than half the graph, so almost any model finds
+the right node somewhere in there. **MRR and P@1/R@1 are the metrics
+actually discriminating between these models**; P@5/R@5 should not be read
+as "all models are basically equivalent."
+
+**Caveat: this is one run on 5 test queries** - each query flipping right/
+wrong moves P@1 by a full 0.2 increment, so treat the exact numbers as
+illustrative of a real pattern rather than a statistically tight result.
+The pattern itself (Full Model clearly best, Homogeneous GCN clearly worst,
+One-Hot in between) is sensible and consistent with what each ablation is
+designed to isolate, but running additional seeds would be needed to claim
+it's not run-to-run noise.
+
+#### Why the offline (HashEmbedder) run looked broken
+
+An earlier offline run using `HashEmbedder` (no network access) showed the
+**opposite** pattern - the Full Model *lost* to the untrained baseline. That
+run is kept below because the reason it looked broken is itself
+instructive, not because its numbers say anything about architecture
+quality:
+
+```
+Model                                P@1     P@3     P@5     R@1     R@3     R@5     MRR
+----------------------------------------------------------------------------------------
+Full Model (CodeBERT + R-GCN)      0.200   0.133   0.200   0.100   0.167   0.633   0.433
+Ablation 1: Homogeneous GCN        0.200   0.133   0.280   0.067   0.167   0.833   0.440
+Ablation 2: One-Hot Features       0.000   0.200   0.160   0.000   0.233   0.300   0.295
+Ablation 3: Untrained Baseline     0.600   0.200   0.240   0.267   0.267   0.633   0.679
+```
+
+A loss check during that run confirmed training itself worked exactly as
+intended - every trainable config's loss dropped sharply over 50 epochs
+(Full Model 4.66 → 0.25; Ablation 1 5.43 → 0.73; Ablation 2 6.13 → **0.00**,
+i.e. complete memorization). The mechanism was never broken. The problem is
+that `HashEmbedder` maps each text to an *independent* pseudo-random
+direction seeded from its hash - it has zero notion that "Fix the password
+verification bug" (a training intent) and "Add password strength
+validation" (a test intent) are about the same code. Driving training loss
+to near-zero on the 13 train pairs was literally fitting 13 unrelated
+random directions, which had no reason to transfer to 5 *other* unrelated
+random directions at test time, and every reason to actively hurt it
+(classic overfitting-to-noise). The untrained baseline "won" only because
+it never overfit to noise it never saw. In short: the offline run measured
+"does the training loop converge and can it be made to overfit" (yes,
+clearly) - only the real-CodeBERT run above measures "does the architecture
+actually generalize," because only real CodeBERT gives semantically similar
+intents nearby vectors *before* training even starts.
+
+### Testing
+
+```bash
+pytest                    # fast unit tests only (dataset split, ablation config construction, table formatting)
+pytest -m experiments      # + full ablation suite end-to-end against the real sample_repo graph (HashEmbedder, no download)
+pytest -m model            # + live CodeBERT path
+```
+
+## Project completion status
+
+All 10 phases of the roadmap are implemented, tested, and verified
+end-to-end against the real `sample_repo` artifacts:
+
+1-3. Ingestion → parsing → graph construction ✅
+4. CodeBERT node embeddings ✅
+6. Multi-relational R-GCN ✅
+7. Intent encoding & dual-encoder scoring ✅
+8. Contrastive training loop ✅
+9. Evaluation & ranking metrics ✅
+10. Experiments & ablations ✅
+
+The most important open thread, called out repeatedly above: the real-
+CodeBERT ablation run (P@1 0.600 vs. 0.200 untrained, MRR +36.8%) is the
+first evidence in this repository that the architecture *generalizes* to
+intents it wasn't trained on, not just that its mechanism runs correctly.
+That said, it's one run, on 5 held-out queries, against an 8-node toy
+graph - a real, larger codebase and more held-out queries (ideally across
+multiple seeds) would be needed before treating this as a settled result
+rather than a promising early signal. That validation-at-scale is the
+natural next step beyond this roadmap's original 10 phases, not a gap
+within them.
