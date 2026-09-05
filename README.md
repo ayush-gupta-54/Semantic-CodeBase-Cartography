@@ -12,7 +12,7 @@
 | 6. Multi-relational GNN             | ✅ Complete     |
 | 7. Intent encoding                  | ✅ Complete     |
 | 8. Intent → dependency prediction   | ✅ Complete     |
-| 9. Evaluation                       | ⬜ Not started  |
+| 9. Evaluation                       | ✅ Complete     |
 | 10. Experiments + ablations         | ⬜ Not started  |
 
 Pipeline so far:
@@ -104,6 +104,23 @@ working reliably on one language before adding others.
   step (CodeBERT stays frozen).
 - `src/training/checkpoint.py` — saves/loads `RGCNModel` /
   `IntentProjectionHead` weights to/from `data/checkpoints/`.
+
+- `src/evaluation/metrics.py` — standalone `precision_at_k` / `recall_at_k`
+  / `reciprocal_rank` / `mean_reciprocal_rank` / `evaluate_ranking`
+  functions, no model or I/O involved.
+- `src/evaluation/eval_dataset.py` — the Phase 9 held-out
+  `(intent, ground_truth_ids)` set: synthetic pairs (same generator as
+  Phase 8, different seed) plus hand-crafted cross-module pairs, verified
+  disjoint from the training-seed intents.
+- `src/evaluation/evaluator.py` — `ModelEvaluator` (rank one intent /
+  evaluate a dataset) plus `build_untrained_evaluator` /
+  `build_trained_evaluator` / `compare_trained_vs_untrained` for the
+  benchmark comparison.
+- `src/evaluation/hash_embedder.py` — `HashEmbedder`: a deterministic,
+  content-sensitive (but non-semantic) stand-in for CodeBERT, used in place
+  of the shape-only `FakeEmbedder` wherever an evaluation actually needs
+  different intents to produce different rankings. See "Phase 9 design
+  decisions" below for why this distinction matters.
 
 ## Running it
 
@@ -549,12 +566,187 @@ of the deterministic stand-in embedder's output scale, not a training bug —
 it's the same trade-off `test_intent.py`'s fake-embedder tier makes to stay
 network-free.
 
+## Phase 9: Evaluation
+
+### Metrics (`src/evaluation/metrics.py`)
+
+Standard information-retrieval metrics, computed on plain Python
+lists/sets — no model dependency, so they're unit-testable against
+known-answer cases independent of anything else in the project:
+
+- **Precision@K** — of the top-K predicted nodes, what fraction are
+  actually relevant (in the ground-truth set)? If the ranking has fewer
+  than K items, precision divides by however many items actually exist,
+  not by K itself — otherwise a short ranked list would be penalized for
+  a reason that has nothing to do with prediction quality.
+- **Recall@K** — of all the relevant nodes, what fraction did the top-K
+  predictions actually surface? Returns `0.0` if the ground-truth set is
+  empty (there's nothing to recall).
+- **Reciprocal Rank / MRR** — `1 / rank` of the *first* relevant node in
+  the ranking (`0.0` if none appear at all); MRR macro-averages this
+  across multiple queries. Rewards getting *any* relevant result near the
+  top, unlike precision/recall which count *how many*.
+
+### Held-out dataset (`src/evaluation/eval_dataset.py`)
+
+Two sources, combined by default into 6 held-out pairs for `sample_repo`:
+
+1. **Synthetic pairs** (2 pairs) — the *same* `generate_simulated_pairs()`
+   generator Phase 8 trains on, but seeded differently
+   (`DEFAULT_HOLDOUT_SEED=1` vs. training's `seed=42`). This tests *novel
+   phrasing* of an intent about a file the model saw positives for during
+   training. `assert_disjoint_from_training()` verifies (by exact intent
+   text) that these never literally repeat a training-seed intent.
+2. **Hand-crafted pairs** (4 pairs) — written specifically for
+   `sample_repo`'s 8 nodes, covering ground the synthetic generator
+   structurally cannot: a function never used as training's *sole*
+   positive (`verify_password`), and two genuinely **cross-module**
+   intents whose ground truth spans both `auth.py` and `database.py` —
+   `generate_simulated_pairs()` only ever samples positives from a single
+   file, so no training pair looks like this.
+
+**Important caveat on "held-out."** Axis 1 above (novel phrasing) does
+*not* guarantee disjoint *ground truth* — a differently-worded intent
+about the same file will legitimately still target overlapping nodes.
+That's expected, not a bug, and it's why axis 2 (cross-module,
+never-sole-positive) matters: it's the part of the held-out set that
+tests something training genuinely never saw, not just training's own
+signal restated in different words.
+
+### `ModelEvaluator` and the trained-vs-untrained benchmark (`src/evaluation/evaluator.py`)
+
+`ModelEvaluator.rank(intent_text)` runs the full inference pipeline —
+R-GCN forward pass → intent encode → project → score — and
+`evaluate_dataset(pairs)` macro-averages Precision@{1,3,5}, Recall@{1,3,5},
+and MRR across every held-out pair. `build_untrained_evaluator()` /
+`build_trained_evaluator()` construct the same architecture either fresh
+(random weights) or loaded from `data/checkpoints/`;
+`compare_trained_vs_untrained(pairs)` runs both and returns
+`{"untrained": {...}, "trained": {...}, "delta": {...}}` with absolute and
+percentage deltas per metric.
+
+### Phase 9 design decisions
+
+- **Scoring method: `"dot"`, not Phase 7's `"cosine"` default.**
+  `src.training.loss.contrastive_loss` trains the model against raw
+  dot-product logits (see "Loss formulation" above) — evaluating with
+  cosine similarity, a *different, untrained-for* objective, would measure
+  something the model was never optimized against. `ModelEvaluator`
+  defaults to `method="dot"` for exactly this reason; `"cosine"` is still
+  available via the same argument `IntentProjectionHead.score()` always
+  exposed.
+- **`precision_at_k` divides by the actual top-K slice length, not K
+  itself.** With only 8 nodes total, `K=10` is a real edge case here, not
+  a hypothetical one — dividing by a K the ranking couldn't possibly fill
+  would make precision artificially punishing rather than informative.
+- **`FakeEmbedder` (used in `test_intent.py` / `test_training.py`) is
+  unsuitable for ranking evaluation — `HashEmbedder` exists because of
+  it.** `FakeEmbedder` maps every text to `[float(len(text))] * dim`: a
+  fixed direction scaled by a positive scalar. Scaling a fixed direction
+  never changes which nodes score highest against it, so **every distinct
+  intent produces the exact same ranking** — verified directly by
+  `test_fake_embedder_is_unsuitable_for_ranking_evaluation`. That's
+  completely fine for what `FakeEmbedder` was built for (shape/gradient/
+  save-load tests that never compare two different intents), but it would
+  silently make a "held-out generalization" benchmark meaningless.
+  `HashEmbedder` seeds a per-text pseudo-random vector from a hash of the
+  text itself, so distinct intents get distinct (still non-semantic, but
+  at least distinguishable) directions — used everywhere Phase 9 actually
+  needs a ranking to depend on intent content.
+
+### End-to-end verification (against `sample_repo`)
+
+Running `compare_trained_vs_untrained()` on the real 6-pair held-out set,
+the real Phase 8 checkpoint, and `HashEmbedder` (no network access needed):
+
+| Metric | Untrained | Trained | Δ | Δ% |
+|---|---|---|---|---|
+| Precision@1 | 0.5000 | 0.1667 | −0.3333 | −66.7% |
+| Recall@1    | 0.1806 | 0.1667 | −0.0139 | −7.7% |
+| Precision@3 | 0.2778 | 0.2222 | −0.0556 | −20.0% |
+| Recall@3    | 0.3889 | 0.3056 | −0.0833 | −21.4% |
+| Precision@5 | 0.2333 | 0.2333 | 0.0000 | 0.0% |
+| Recall@5    | 0.6111 | 0.6111 | 0.0000 | 0.0% |
+| **MRR**     | **0.6250** | **0.4014** | **−0.2236** | **−35.8%** |
+
+Full test suite: **105 passed, 5 deselected** (the deselected tests are
+`@pytest.mark.model` — real CodeBERT, gated on `huggingface.co` access,
+same convention as Phases 4/7/8).
+
+### Generalization vs. memorization analysis
+
+**The trained checkpoint performs *worse* than an untrained, randomly
+initialized model on the held-out set — across every metric except a tie
+at K=5.** This is a real, measured result, not a bug in the evaluation
+code, and it's worth understanding *why* rather than just reporting the
+number:
+
+1. **The training signal itself was almost certainly intent-blind.** The
+   two Phase 8 training pairs are `"Update auth implementation"` and
+   `"Add a new feature to database"`. Under the same length-based
+   `FakeEmbedder` Phase 8's own end-to-end verification run used to produce
+   this repo's checkpoint (see "End-to-end verification (Phase 8)" above —
+   it explicitly saved checkpoints from that run, and this environment has
+   no `huggingface.co` access at all, so a length-based stand-in is the
+   only thing that *could* have produced these checkpoint files here), the
+   cosine similarity between those two training intents' vectors is
+   **exactly 1.0** — verified directly: two positive scalar multiples of
+   the same direction are always perfectly collinear, regardless of the
+   text's actual content. If that's what trained this checkpoint, the
+   model never received two distinguishable intents during training at
+   all — only "there exist ~3 specific nodes that should score high for
+   *the* one input direction." (We can't inspect the checkpoint's own
+   training run directly to confirm this with certainty, but the
+   circumstantial evidence — matching seeds, matching pairs, no
+   alternative network-accessible encoder — is strong.)
+2. **This predicts exactly the failure mode we measured.** Mean pairwise
+   cosine similarity among the 8 nodes' representations is **0.65** for
+   the untrained baseline and **0.80** for the trained checkpoint — training
+   made the node representations *more* collinear, not less. A BCE loss
+   trained against one fixed input direction doesn't need to learn
+   per-intent structure to minimize itself; it only needs to find *a*
+   direction that ranks a handful of "generically positive" nodes above
+   everything else. That's memorization of "which nodes were positive
+   during training," not intent-conditioned relevance — and it actively
+   *hurts* performance on held-out intents that target different nodes,
+   which is exactly the −66.7% Precision@1 / −35.8% MRR drop above.
+3. **Two training examples cannot support generalization claims regardless
+   of encoder quality.** Even with a perfect, real CodeBERT encoder, 2
+   (intent, positive_ids) pairs is far too little data for a
+   randomly-initialized R-GCN + linear projection to learn anything beyond
+   those 2 examples' specifics. The held-out set's cross-module pairs
+   (never structurally possible in training) and never-sole-positive nodes
+   are, by construction, exactly the kind of query 2 examples cannot
+   prepare a model for.
+4. **What would actually answer the generalization-vs-memorization
+   question:** (a) re-run Phase 8 training with the *real* `CodeBERTEmbedder`
+   (this needs `huggingface.co` access this sandbox doesn't have) so
+   training intents are genuinely distinguishable; (b) train on
+   meaningfully more than 2 pairs, ideally covering cross-module and
+   multi-node-combination cases directly rather than only per-file
+   groupings; (c) re-run this exact benchmark afterward. Until then, the
+   honest reading of Phase 9's numbers is: **the pipeline and metrics are
+   correct and verified end-to-end, but the specific checkpoint bundled in
+   this repo shows no evidence of learned intent-conditioned
+   generalization** — its held-out performance is explained by training-set
+   memorization under a likely intent-blind training signal, not by
+   anything resembling real dependency prediction.
+
+### Testing
+
+```bash
+pytest                   # fast unit tests only (metrics, toy-graph ModelEvaluator)
+pytest -m evaluation      # + integration tests against the real sample_repo checkpoint (HashEmbedder, no download)
+pytest -m model           # + fully real CodeBERT path (downloads the model)
+```
+
 ## What's deliberately NOT here yet
 
-Per the phased plan, everything below comes *after* Phase 8:
+Per the phased plan, everything below comes *after* Phase 9:
 
-- Evaluation metrics (`src/evaluation/`) (Phase 9)
-- Experiments + ablations (Phase 10)
+- Experiments + ablations (Phase 10) — e.g. re-training with a real
+  intent encoder and a larger training set, per the generalization
+  analysis above.
 
 Add those once you're ready to build each phase — the structure in the
 original architecture notes shows where each will go.
