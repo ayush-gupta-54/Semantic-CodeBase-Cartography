@@ -5,7 +5,7 @@ matplotlib
 torch
 transformers
 numpy
-
+pyvis
 # Phase 6 - Multi-Relational GNN (R-GCN)
 # No new dependency: torch-geometric/dgl were not already present, and the
 # graph sizes here are small enough that hand-rolled per-relation message

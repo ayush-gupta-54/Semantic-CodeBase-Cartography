@@ -2,19 +2,19 @@
 
 ## Project status
 
-| Phase                              | Status         |
-| ----------------------------------- | -------------- |
-| 1. Repository ingestion             | ✅ Complete     |
-| 2. Code parsing                     | ✅ Complete     |
-| 3. Graph construction               | ✅ Complete     |
-| 4. CodeBERT embeddings              | ✅ Complete (includes Phase 5, graph+embeddings integration) |
-| 5. Graph + embeddings               | ✅ Integrated into Phase 4 |
-| 6. Multi-relational GNN             | ✅ Complete     |
-| 7. Intent encoding                  | ✅ Complete     |
-| 8. Intent → dependency prediction   | ✅ Complete     |
-| 9. Evaluation                       | ✅ Complete     |
-| 10. Experiments + ablations         | ✅ Complete     |
-| 11. Real codebase validation        | ✅ Complete     |
+| Phase                             | Status                                                       |
+| --------------------------------- | ------------------------------------------------------------ |
+| 1. Repository ingestion           | ✅ Complete                                                  |
+| 2. Code parsing                   | ✅ Complete                                                  |
+| 3. Graph construction             | ✅ Complete                                                  |
+| 4. CodeBERT embeddings            | ✅ Complete (includes Phase 5, graph+embeddings integration) |
+| 5. Graph + embeddings             | ✅ Integrated into Phase 4                                   |
+| 6. Multi-relational GNN           | ✅ Complete                                                  |
+| 7. Intent encoding                | ✅ Complete                                                  |
+| 8. Intent → dependency prediction | ✅ Complete                                                  |
+| 9. Evaluation                     | ✅ Complete                                                  |
+| 10. Experiments + ablations       | ✅ Complete                                                  |
+| 11. Real codebase validation      | ✅ Complete                                                  |
 
 Pipeline so far:
 
@@ -25,11 +25,11 @@ Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-G
                               Natural-language intent -> CodeBERT -> Projection -> Relevance scores
 ```
 
-Phase 4 *encodes* each existing graph node into a fixed vector; Phase 6's
+Phase 4 _encodes_ each existing graph node into a fixed vector; Phase 6's
 R-GCN and Phase 7's projection layer started out randomly initialized.
 Phase 6 consumes the CodeBERT vectors as its input node features and
 produces refined, relation-aware representations; Phase 7 reuses the same
-CodeBERT model to encode a natural-language *intent* into that same 768-dim
+CodeBERT model to encode a natural-language _intent_ into that same 768-dim
 space, projects it into the GNN's 128-dim latent space, and scores it
 against every node's GNN representation — a dual-encoder retrieval setup.
 Phase 8 is what actually learns from data: a contrastive training loop that
@@ -62,7 +62,7 @@ working reliably on one language before adding others.
   same source files the graph was built from since `nodes.json` doesn't
   store snippets itself.
 - `src/embeddings/node_embedder.py` — the `nodes.json -> text -> CodeBERT ->
-  embedding` pipeline, in deterministic `nodes.json` order.
+embedding` pipeline, in deterministic `nodes.json` order.
 - `src/embeddings/embedding_store.py` — saves/loads `embeddings.npy` +
   `embedding_index.json`, with save/load validation (shape match, no
   duplicate IDs, contiguous row indices).
@@ -381,7 +381,7 @@ dependency; see `tests/test_intent.py`.
   intent string ("Refactor authentication flow") and a code snippet are
   both just text to CodeBERT. Encoding both with the same model means the
   intent vector lands in the exact same 768-dim space as every Phase 4
-  node embedding *before* any projection happens, which is what makes a
+  node embedding _before_ any projection happens, which is what makes a
   learned 768→128 projection (rather than, say, two independently-trained
   encoders) a coherent dual-encoder design.
 - **A single `nn.Linear`, no hidden layers.** Same reasoning as Phase 6's
@@ -393,7 +393,7 @@ dependency; see `tests/test_intent.py`.
   available).** Cosine keeps scores in a fixed, interpretable `[-1, 1]`
   range regardless of the projection layer's (currently untrained, so
   arbitrary-scale) output magnitude. `IntentProjectionHead.score(...,
-  method="dot")` is available too, since a future trained model might
+method="dot")` is available too, since a future trained model might
   prefer raw dot-product relevance.
 - **`IntentEncoder` takes an injectable embedder, same pattern as Phase 4's
   `generate_embeddings(embedder=...)`.** This is what let Phase 7's tests
@@ -499,10 +499,10 @@ feeds that directly into `nn.BCEWithLogitsLoss` as the logit (implemented in
   necessarily. `IntentProjectionHead.score()` still defaults to cosine for
   inference/ranking (`src/intent/intent_predictor.py`), and that's a
   reasonable choice to keep even though training now uses raw dot-product
-  logits: cosine keeps *displayed* relevance scores in a fixed,
+  logits: cosine keeps _displayed_ relevance scores in a fixed,
   interpretable `[-1, 1]` range regardless of how the projection head's
   output magnitude evolves during training, which matters for a
-  human-facing ranked list. The *relative ordering* nodes get from cosine
+  human-facing ranked list. The _relative ordering_ nodes get from cosine
   vs. dot product is usually similar once a model is trained (dot product
   additionally weights by each node's representation norm), so this is a
   judgment call, not a correctness issue — `method="dot"` is still available
@@ -513,7 +513,7 @@ feeds that directly into `nn.BCEWithLogitsLoss` as the logit (implemented in
 For every positive node an intent targets, `sample_negatives()`
 (`src/training/loss.py`) draws `num_negatives` random node ids that are
 **not** in that intent's positive set. "Not a positive target for this
-intent" is a *label-space* notion, not a *graph-connectivity* one: a sampled
+intent" is a _label-space_ notion, not a _graph-connectivity_ one: a sampled
 negative may still sit right next to a positive in the graph (e.g. directly
 `calls` or `contains` it) — that's fine, and expected. "Unconnected" here
 never means "no graph edge exists between them"; it only means "this
@@ -606,31 +606,31 @@ known-answer cases independent of anything else in the project:
 - **Recall@K** — of all the relevant nodes, what fraction did the top-K
   predictions actually surface? Returns `0.0` if the ground-truth set is
   empty (there's nothing to recall).
-- **Reciprocal Rank / MRR** — `1 / rank` of the *first* relevant node in
+- **Reciprocal Rank / MRR** — `1 / rank` of the _first_ relevant node in
   the ranking (`0.0` if none appear at all); MRR macro-averages this
-  across multiple queries. Rewards getting *any* relevant result near the
-  top, unlike precision/recall which count *how many*.
+  across multiple queries. Rewards getting _any_ relevant result near the
+  top, unlike precision/recall which count _how many_.
 
 ### Held-out dataset (`src/evaluation/eval_dataset.py`)
 
 Two sources, combined by default into 6 held-out pairs for `sample_repo`:
 
-1. **Synthetic pairs** (2 pairs) — the *same* `generate_simulated_pairs()`
+1. **Synthetic pairs** (2 pairs) — the _same_ `generate_simulated_pairs()`
    generator Phase 8 trains on, but seeded differently
-   (`DEFAULT_HOLDOUT_SEED=1` vs. training's `seed=42`). This tests *novel
-   phrasing* of an intent about a file the model saw positives for during
+   (`DEFAULT_HOLDOUT_SEED=1` vs. training's `seed=42`). This tests _novel
+   phrasing_ of an intent about a file the model saw positives for during
    training. `assert_disjoint_from_training()` verifies (by exact intent
    text) that these never literally repeat a training-seed intent.
 2. **Hand-crafted pairs** (4 pairs) — written specifically for
    `sample_repo`'s 8 nodes, covering ground the synthetic generator
-   structurally cannot: a function never used as training's *sole*
+   structurally cannot: a function never used as training's _sole_
    positive (`verify_password`), and two genuinely **cross-module**
    intents whose ground truth spans both `auth.py` and `database.py` —
    `generate_simulated_pairs()` only ever samples positives from a single
    file, so no training pair looks like this.
 
 **Important caveat on "held-out."** Axis 1 above (novel phrasing) does
-*not* guarantee disjoint *ground truth* — a differently-worded intent
+_not_ guarantee disjoint _ground truth_ — a differently-worded intent
 about the same file will legitimately still target overlapping nodes.
 That's expected, not a bug, and it's why axis 2 (cross-module,
 never-sole-positive) matters: it's the part of the held-out set that
@@ -654,7 +654,7 @@ percentage deltas per metric.
 - **Scoring method: `"dot"`, not Phase 7's `"cosine"` default.**
   `src.training.loss.contrastive_loss` trains the model against raw
   dot-product logits (see "Loss formulation" above) — evaluating with
-  cosine similarity, a *different, untrained-for* objective, would measure
+  cosine similarity, a _different, untrained-for_ objective, would measure
   something the model was never optimized against. `ModelEvaluator`
   defaults to `method="dot"` for exactly this reason; `"cosine"` is still
   available via the same argument `IntentProjectionHead.score()` always
@@ -683,14 +683,14 @@ percentage deltas per metric.
 Running `compare_trained_vs_untrained()` on the real 6-pair held-out set,
 the real Phase 8 checkpoint, and `HashEmbedder` (no network access needed):
 
-| Metric | Untrained | Trained | Δ | Δ% |
-|---|---|---|---|---|
-| Precision@1 | 0.5000 | 0.1667 | −0.3333 | −66.7% |
-| Recall@1    | 0.1806 | 0.1667 | −0.0139 | −7.7% |
-| Precision@3 | 0.2778 | 0.2222 | −0.0556 | −20.0% |
-| Recall@3    | 0.3889 | 0.3056 | −0.0833 | −21.4% |
-| Precision@5 | 0.2333 | 0.2333 | 0.0000 | 0.0% |
-| Recall@5    | 0.6111 | 0.6111 | 0.0000 | 0.0% |
+| Metric      | Untrained  | Trained    | Δ           | Δ%         |
+| ----------- | ---------- | ---------- | ----------- | ---------- |
+| Precision@1 | 0.5000     | 0.1667     | −0.3333     | −66.7%     |
+| Recall@1    | 0.1806     | 0.1667     | −0.0139     | −7.7%      |
+| Precision@3 | 0.2778     | 0.2222     | −0.0556     | −20.0%     |
+| Recall@3    | 0.3889     | 0.3056     | −0.0833     | −21.4%     |
+| Precision@5 | 0.2333     | 0.2333     | 0.0000      | 0.0%       |
+| Recall@5    | 0.6111     | 0.6111     | 0.0000      | 0.0%       |
 | **MRR**     | **0.6250** | **0.4014** | **−0.2236** | **−35.8%** |
 
 Full test suite: **105 passed, 5 deselected** (the deselected tests are
@@ -699,10 +699,10 @@ same convention as Phases 4/7/8).
 
 ### Generalization vs. memorization analysis
 
-**The trained checkpoint performs *worse* than an untrained, randomly
+**The trained checkpoint performs _worse_ than an untrained, randomly
 initialized model on the held-out set — across every metric except a tie
 at K=5.** This is a real, measured result, not a bug in the evaluation
-code, and it's worth understanding *why* rather than just reporting the
+code, and it's worth understanding _why_ rather than just reporting the
 number:
 
 1. **The training signal itself was almost certainly intent-blind.** The
@@ -712,27 +712,27 @@ number:
    this repo's checkpoint (see "End-to-end verification (Phase 8)" above —
    it explicitly saved checkpoints from that run, and this environment has
    no `huggingface.co` access at all, so a length-based stand-in is the
-   only thing that *could* have produced these checkpoint files here), the
+   only thing that _could_ have produced these checkpoint files here), the
    cosine similarity between those two training intents' vectors is
    **exactly 1.0** — verified directly: two positive scalar multiples of
    the same direction are always perfectly collinear, regardless of the
    text's actual content. If that's what trained this checkpoint, the
    model never received two distinguishable intents during training at
    all — only "there exist ~3 specific nodes that should score high for
-   *the* one input direction." (We can't inspect the checkpoint's own
+   _the_ one input direction." (We can't inspect the checkpoint's own
    training run directly to confirm this with certainty, but the
    circumstantial evidence — matching seeds, matching pairs, no
    alternative network-accessible encoder — is strong.)
 2. **This predicts exactly the failure mode we measured.** Mean pairwise
    cosine similarity among the 8 nodes' representations is **0.65** for
    the untrained baseline and **0.80** for the trained checkpoint — training
-   made the node representations *more* collinear, not less. A BCE loss
+   made the node representations _more_ collinear, not less. A BCE loss
    trained against one fixed input direction doesn't need to learn
-   per-intent structure to minimize itself; it only needs to find *a*
+   per-intent structure to minimize itself; it only needs to find _a_
    direction that ranks a handful of "generically positive" nodes above
    everything else. That's memorization of "which nodes were positive
    during training," not intent-conditioned relevance — and it actively
-   *hurts* performance on held-out intents that target different nodes,
+   _hurts_ performance on held-out intents that target different nodes,
    which is exactly the −66.7% Precision@1 / −35.8% MRR drop above.
 3. **Two training examples cannot support generalization claims regardless
    of encoder quality.** Even with a perfect, real CodeBERT encoder, 2
@@ -743,7 +743,7 @@ number:
    are, by construction, exactly the kind of query 2 examples cannot
    prepare a model for.
 4. **What would actually answer the generalization-vs-memorization
-   question:** (a) re-run Phase 8 training with the *real* `CodeBERTEmbedder`
+   question:** (a) re-run Phase 8 training with the _real_ `CodeBERTEmbedder`
    (this needs `huggingface.co` access this sandbox doesn't have) so
    training intents are genuinely distinguishable; (b) train on
    meaningfully more than 2 pairs, ideally covering cross-module and
@@ -766,7 +766,7 @@ pytest -m model           # + fully real CodeBERT path (downloads the model)
 
 ## Experiments & Ablations (Phase 10)
 
-`src/experiments/` isolates, one factor at a time, *why* the full
+`src/experiments/` isolates, one factor at a time, _why_ the full
 architecture (CodeBERT + heterogeneous R-GCN + contrastive training) does
 what it does, versus three deliberate deviations from it.
 
@@ -778,7 +778,7 @@ least once, several single-node targets, several cross-module targets
 (e.g. "Follow how a user's login credentials reach the database lookup" →
 both `auth.login` and `database.get_user`). This is a distinct dataset
 from Phase 8's templated training pairs and Phase 9's 4 held-out pairs -
-Phase 10 needs enough intents to *train* several ablation variants from
+Phase 10 needs enough intents to _train_ several ablation variants from
 scratch, then compare them on a common held-out split, which is a
 different job from either of those.
 
@@ -791,22 +791,22 @@ repeated `run_ablations.py` runs are comparable.
 Each config changes exactly **one** factor relative to the Full Model, so
 a metric difference can be attributed to that one factor and nothing else:
 
-| Config | Relations | Features | Trained? |
-|---|---|---|---|
-| **Full Model** | heterogeneous (`W_r` per relation) | CodeBERT (768-d) | yes |
-| **Ablation 1: Homogeneous GCN** | single shared `W` | CodeBERT (768-d) | yes |
-| **Ablation 2: One-Hot Features** | heterogeneous (`W_r`) | one-hot identity (`N`-d) | yes |
-| **Ablation 3: Untrained Baseline** | heterogeneous (`W_r`) | CodeBERT (768-d) | **no** |
+| Config                             | Relations                          | Features                 | Trained? |
+| ---------------------------------- | ---------------------------------- | ------------------------ | -------- |
+| **Full Model**                     | heterogeneous (`W_r` per relation) | CodeBERT (768-d)         | yes      |
+| **Ablation 1: Homogeneous GCN**    | single shared `W`                  | CodeBERT (768-d)         | yes      |
+| **Ablation 2: One-Hot Features**   | heterogeneous (`W_r`)              | one-hot identity (`N`-d) | yes      |
+| **Ablation 3: Untrained Baseline** | heterogeneous (`W_r`)              | CodeBERT (768-d)         | **no**   |
 
 - **Ablation 1** merges `contains`/`calls`/`imports`/`inherits` into a
   single relation before constructing `RGCNModel` - no new model class is
-  needed, since `RGCNLayer` with one relation *is* architecturally a
+  needed, since `RGCNLayer` with one relation _is_ architecturally a
   homogeneous GCN (one shared weight, one shared self-loop transform,
   mean-aggregated). This isolates the value of relation-specific message
   passing.
 - **Ablation 2** replaces CodeBERT's 768-d vectors with a static `(N, N)`
   one-hot identity matrix - each node gets a unique but entirely
-  non-semantic feature. The R-GCN can still propagate *structural*
+  non-semantic feature. The R-GCN can still propagate _structural_
   information (which nodes are connected to which), it just has no
   information about what any node's code actually does. Isolates the
   value of transformer-based semantics versus pure graph topology.
@@ -870,7 +870,7 @@ got 1 of 5 right at rank 1 (P@1 = 0.200). MRR (0.707 vs. 0.517, +36.8%) is
 the cleanest single summary of this: on average, the correct node shows up
 noticeably earlier in the Full Model's ranking than in any ablated variant.
 This is the qualitative difference from the earlier offline (`HashEmbedder`)
-run, where training made things *worse* than random init - see "Why the
+run, where training made things _worse_ than random init - see "Why the
 offline run looked broken" below for why that happened and why it's not a
 contradiction of this result.
 
@@ -887,7 +887,7 @@ one-factor-at-a-time ablation is supposed to surface.
 **Ablation 2 (One-Hot Features) lands in the middle** (MRR 0.569) - better
 than untrained, better than the homogeneous variant, but well behind the
 Full Model. The heterogeneous R-GCN structure alone, even with zero code
-semantics, captures *some* transferable signal; CodeBERT's actual content
+semantics, captures _some_ transferable signal; CodeBERT's actual content
 understanding is what pushes P@1 from 0.400 to 0.600.
 
 **Caveat: P@5 and R@5 barely move across all four models** (0.28-0.32 and
@@ -908,7 +908,7 @@ it's not run-to-run noise.
 #### Why the offline (HashEmbedder) run looked broken
 
 An earlier offline run using `HashEmbedder` (no network access) showed the
-**opposite** pattern - the Full Model *lost* to the untrained baseline. That
+**opposite** pattern - the Full Model _lost_ to the untrained baseline. That
 run is kept below because the reason it looked broken is itself
 instructive, not because its numbers say anything about architecture
 quality:
@@ -926,19 +926,19 @@ A loss check during that run confirmed training itself worked exactly as
 intended - every trainable config's loss dropped sharply over 50 epochs
 (Full Model 4.66 → 0.25; Ablation 1 5.43 → 0.73; Ablation 2 6.13 → **0.00**,
 i.e. complete memorization). The mechanism was never broken. The problem is
-that `HashEmbedder` maps each text to an *independent* pseudo-random
+that `HashEmbedder` maps each text to an _independent_ pseudo-random
 direction seeded from its hash - it has zero notion that "Fix the password
 verification bug" (a training intent) and "Add password strength
 validation" (a test intent) are about the same code. Driving training loss
 to near-zero on the 13 train pairs was literally fitting 13 unrelated
-random directions, which had no reason to transfer to 5 *other* unrelated
+random directions, which had no reason to transfer to 5 _other_ unrelated
 random directions at test time, and every reason to actively hurt it
 (classic overfitting-to-noise). The untrained baseline "won" only because
 it never overfit to noise it never saw. In short: the offline run measured
 "does the training loop converge and can it be made to overfit" (yes,
 clearly) - only the real-CodeBERT run above measures "does the architecture
 actually generalize," because only real CodeBERT gives semantically similar
-intents nearby vectors *before* training even starts.
+intents nearby vectors _before_ training even starts.
 
 ### Testing
 
@@ -1068,7 +1068,7 @@ actively misleading to compare an offline-HashEmbedder tenacity run
 against an online-CodeBERT sample_repo number - the difference could come
 from "different repo" or "different embedder," with no way to tell which.
 So the table below shows Phase 10's real-CodeBERT number as a **quoted
-reference only**, and runs *both* repos through the exact same offline
+reference only**, and runs _both_ repos through the exact same offline
 `HashEmbedder` path for the actual apples-to-apples comparison.
 
 ### Comparative benchmark
@@ -1080,21 +1080,21 @@ Reference only (NOT reproduced in this sandbox - no huggingface.co access):
 
 **sample_repo (8 nodes), offline HashEmbedder, 5 test queries:**
 
-| Model | P@1 | P@3 | P@5 | R@1 | R@3 | R@5 | MRR |
-|---|---|---|---|---|---|---|---|
-| Full Model | 0.200 | 0.133 | 0.200 | 0.100 | 0.167 | 0.633 | 0.433 |
-| Ablation 1: Homogeneous GCN | 0.200 | 0.133 | 0.280 | 0.067 | 0.167 | 0.833 | 0.440 |
-| Ablation 2: One-Hot Features | 0.000 | 0.200 | 0.160 | 0.000 | 0.233 | 0.300 | 0.295 |
+| Model                          | P@1   | P@3   | P@5   | R@1   | R@3   | R@5   | MRR       |
+| ------------------------------ | ----- | ----- | ----- | ----- | ----- | ----- | --------- |
+| Full Model                     | 0.200 | 0.133 | 0.200 | 0.100 | 0.167 | 0.633 | 0.433     |
+| Ablation 1: Homogeneous GCN    | 0.200 | 0.133 | 0.280 | 0.067 | 0.167 | 0.833 | 0.440     |
+| Ablation 2: One-Hot Features   | 0.000 | 0.200 | 0.160 | 0.000 | 0.233 | 0.300 | 0.295     |
 | Ablation 3: Untrained Baseline | 0.600 | 0.200 | 0.240 | 0.267 | 0.267 | 0.633 | **0.679** |
 
 **tenacity (354 nodes), offline HashEmbedder, 10 test queries:**
 
-| Model | P@1 | P@3 | P@5 | R@1 | R@3 | R@5 | MRR |
-|---|---|---|---|---|---|---|---|
-| Full Model | 0.000 | 0.033 | 0.020 | 0.000 | 0.050 | 0.050 | **0.079** |
-| Ablation 1: Homogeneous GCN | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.040 |
-| Ablation 2: One-Hot Features | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.041 |
-| Ablation 3: Untrained Baseline | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.011 |
+| Model                          | P@1   | P@3   | P@5   | R@1   | R@3   | R@5   | MRR       |
+| ------------------------------ | ----- | ----- | ----- | ----- | ----- | ----- | --------- |
+| Full Model                     | 0.000 | 0.033 | 0.020 | 0.000 | 0.050 | 0.050 | **0.079** |
+| Ablation 1: Homogeneous GCN    | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.040     |
+| Ablation 2: One-Hot Features   | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.041     |
+| Ablation 3: Untrained Baseline | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.000 | 0.011     |
 
 Full test suite (`pytest -m "not model"`): **142 collected, 136 passed, 6
 deselected** (real-CodeBERT tests, network-gated). `sample_repo`'s
@@ -1107,12 +1107,12 @@ pre-Phase-11 state.
 **Directionally opposite results, offline, on the two repos - and the
 honest reading is "inconclusive," not "tenacity confirms Phase 10."**
 
-1. **On sample_repo with the offline embedder, training *hurts*** (MRR
+1. **On sample_repo with the offline embedder, training _hurts_** (MRR
    0.433 vs. 0.679 untrained, matching the Phase 9 finding exactly) - this
    is the same intent-blind-training collapse documented in Phase 9's
-   analysis, not a new result. It only turns into a *win* with real
+   analysis, not a new result. It only turns into a _win_ with real
    CodeBERT (the quoted 0.707 vs. 0.517), which this sandbox can't verify.
-2. **On tenacity with the same offline embedder, training *helps*** (MRR
+2. **On tenacity with the same offline embedder, training _helps_** (MRR
    0.079 vs. 0.011 untrained, +593.8%). This is the opposite direction
    from sample_repo's offline result - if the offline embedder is equally
    content-blind on both repos, why would training help on one and hurt on
@@ -1128,7 +1128,7 @@ honest reading is "inconclusive," not "tenacity confirms Phase 10."**
 3. **Ceiling/floor effects from scale, not architecture, likely dominate
    both tables.** sample_repo's absolute metrics (up to 0.679 MRR) and
    tenacity's (capped at 0.079) aren't comparable on their face: hitting
-   the *exact* correct node(s) among 8 candidates is vastly easier than
+   the _exact_ correct node(s) among 8 candidates is vastly easier than
    among 354, independent of anything the model learned. Precision@1
    is 0.000 for every tenacity configuration, including the "trained" Full
    Model - at this node count, getting the single top-ranked node exactly
@@ -1143,17 +1143,17 @@ honest reading is "inconclusive," not "tenacity confirms Phase 10."**
    is the only value that stands out at all, and per point 2 above, that
    itself isn't safely distinguishable from noise without more queries or
    multiple seeds.
-5. **What Phase 11 does settle, unambiguously:** the *mechanical* pipeline
+5. **What Phase 11 does settle, unambiguously:** the _mechanical_ pipeline
    - parsing, graph construction, CodeBERT-shaped embedding generation,
-   the R-GCN forward pass, the contrastive training loop, and the
-   evaluation harness - all run correctly end-to-end on a real, 354-node,
-   real-world codebase with genuine relational diversity, after fixing two
-   real parser bugs sample_repo could never have exposed. What it does
-   **not** settle is whether the architecture's Phase 10 generalization
-   win holds at real-repo scale - that needs the real CodeBERT embedder
-   (unavailable in this sandbox) and, per point 2, meaningfully more than
-   10 held-out queries before a trained-vs-untrained delta here means
-   anything beyond noise.
+     the R-GCN forward pass, the contrastive training loop, and the
+     evaluation harness - all run correctly end-to-end on a real, 354-node,
+     real-world codebase with genuine relational diversity, after fixing two
+     real parser bugs sample_repo could never have exposed. What it does
+     **not** settle is whether the architecture's Phase 10 generalization
+     win holds at real-repo scale - that needs the real CodeBERT embedder
+     (unavailable in this sandbox) and, per point 2, meaningfully more than
+     10 held-out queries before a trained-vs-untrained delta here means
+     anything beyond noise.
 
 ### What Phase 12 would need
 
@@ -1181,26 +1181,37 @@ end-to-end against both the `sample_repo` artifacts and the real, vendored
 `tenacity` repository:
 
 1-3. Ingestion → parsing → graph construction ✅ (now with globally-unique
-     node IDs at real-repo scale, see Phase 11 above)
-4. CodeBERT node embeddings ✅
-6. Multi-relational R-GCN ✅
-7. Intent encoding & dual-encoder scoring ✅
-8. Contrastive training loop ✅
-9. Evaluation & ranking metrics ✅
-10. Experiments & ablations ✅
-11. Real codebase validation ✅
+node IDs at real-repo scale, see Phase 11 above) 4. CodeBERT node embeddings ✅ 6. Multi-relational R-GCN ✅ 7. Intent encoding & dual-encoder scoring ✅ 8. Contrastive training loop ✅ 9. Evaluation & ranking metrics ✅ 10. Experiments & ablations ✅ 11. Real codebase validation ✅
 
 The most important open thread, called out repeatedly above: the real-
 CodeBERT ablation run on sample_repo (P@1 0.600 vs. 0.200 untrained, MRR
 0.707 vs. 0.517) is the first evidence in this repository that the
-architecture *generalizes* to intents it wasn't trained on, not just that
+architecture _generalizes_ to intents it wasn't trained on, not just that
 its mechanism runs correctly - but Phase 11's real-repo validation, run
 offline (no `huggingface.co` access in this sandbox), could not confirm or
 deny whether that holds at real-repo scale: the offline signal reversed
 direction between the two repos, most plausibly due to sample-size noise
 at tenacity's near-zero absolute metric scale rather than anything
-architectural. Phase 11 settled the *mechanical* question (the full
+architectural. Phase 11 settled the _mechanical_ question (the full
 pipeline runs correctly on a real 354-node codebase after two real parser
-fixes) but not the *generalization* one. Re-running Phase 11's exact
+fixes) but not the _generalization_ one. Re-running Phase 11's exact
 pipeline with real CodeBERT access, and with meaningfully more held-out
 queries, is the natural next step - see "What Phase 12 would need" above.
+
+## Phase 12: Git Commit Mining & Interactive Cartography
+
+Phase 12 adds repository-evolution supervision and interactive blast-radius visualization.
+
+### Commit / release-note mining
+
+The miner first checks whether the target repository contains `.git`. When Git metadata is available, it parses commit messages and zero-context diffs, maps changed file/line ranges to current graph nodes using `nodes.json`, and filters trivial (0-node) and oversized (>10-node) changes. When the vendored Tenacity source has no `.git` metadata, the miner deterministically falls back to `releasenotes/notes/*.yaml` and maps release-note intent text to relevant current function/class nodes using lexical identifier/module matching.
+
+The resulting dataset uses the same `(intent_text, positive_node_ids)` contract already consumed by `ModelTrainer`. Pairs are sorted deterministically and split into train/test subsets without global random state.
+
+### Interactive blast-radius cartography
+
+The Phase 12 cartographer renders the existing multi-relational graph as standalone interactive HTML using PyVis. Nodes are grouped visually by module and prediction scores are rendered as a white/yellow/orange/red relevance heatmap. Hovering a node exposes its type, file, line, rank and score. The generated HTML is stored under `data/real_repo/` and does not overwrite Phase 1-11 graph/embedding artifacts.
+
+### End-to-end flow
+
+Repository history/release notes -> mined intent/node pairs -> existing R-GCN + intent projection trainer -> natural-language intent -> ranked node scores -> interactive blast-radius HTML map.
