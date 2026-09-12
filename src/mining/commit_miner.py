@@ -202,23 +202,50 @@ def mine_git_history(
     return records
 
 
+# Phase 13: which top-level release-note sections to mine as training
+# intents. `features:` alone (Phase 12's original scope) only covers 16 of
+# tenacity's 57 release notes - the other 41 are `fixes:`, `upgrade:`, or
+# `other:` sections, which is most of what a real "what changed and why"
+# training signal should include, not just net-new features. `prelude:`,
+# `deprecations:`, and `issues:` are deliberately excluded: prelude is
+# often marketing copy with no code-identifier content, and deprecations/
+# issues notes tend to describe *removed* or *known-broken* behavior rather
+# than a concrete positive-node target, so they're a worse match to
+# "an intent that touches these nodes" than fixes/upgrade/other.
+RELEASE_NOTE_SECTIONS = ("features:", "fixes:", "upgrade:", "other:")
+
+
 def _extract_release_note_text(path: Path) -> str:
-    """Extract human-readable feature text from the simple YAML release notes."""
+    """Extract human-readable text from the simple YAML release notes.
+
+    Reads every section named in RELEASE_NOTE_SECTIONS (not just
+    `features:`) and concatenates all of their bullets into one intent
+    string per file - a file with both `fixes:` and `other:` sections
+    contributes one combined ChangeRecord, same "one file -> one record"
+    shape as Phase 12's original features-only behavior.
+
+    Phase 12 bug fixed here: the original implementation `break`-ed out of
+    the whole file as soon as it saw any top-level key other than
+    `features:`, so a file listing `fixes:` after `features:` (or a
+    `fixes:`-only file, scanned before ever reaching `features:`) could
+    never be read. This version simply toggles collection on/off per
+    top-level section instead of aborting the scan.
+    """
     lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
     out: list[str] = []
-    in_features = False
+    in_target_section = False
     block_indent: Optional[int] = None
 
     for raw in lines:
         stripped = raw.strip()
-        if stripped == "features:":
-            in_features = True
+        is_top_level_key = bool(stripped) and not raw.startswith((" ", "\t"))
+
+        if is_top_level_key:
+            in_target_section = stripped in RELEASE_NOTE_SECTIONS
             block_indent = None
             continue
-        if not in_features:
+        if not in_target_section:
             continue
-        if stripped and not raw.startswith((" ", "\t")):
-            break
         if stripped.startswith("-"):
             text = stripped[1:].strip().strip("'\"")
             if text == "|":
