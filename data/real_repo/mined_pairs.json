@@ -1,0 +1,668 @@
+[
+  {
+    "intent_text": "``retry_if_exception_message`` (and its inverse ``retry_if_not_exception_message``) now accept an empty ``message=\"\"`` and match exceptions whose ``str()`` is empty, such as a bare ``RuntimeError()``. Previously a truthiness check treated ``message=\"\"`` as \"no message given\" and raised a spurious ``TypeError`` at construction time, making every message matchable except the empty one.",
+    "positive_node_ids": [
+      "class:retry.retry_if_exception_message",
+      "class:retry.retry_if_not_exception_message",
+      "function:__init__.BaseAction.__str__",
+      "function:__init__.BaseRetrying.__str__",
+      "function:__init__.RetryError.__str__",
+      "function:retry.retry_if_exception_message._check",
+      "function:retry.retry_if_exception_type._check",
+      "function:retry.retry_if_not_exception_message._check",
+      "function:retry.retry_if_not_exception_type._check",
+      "function:retry.retry_unless_exception_type._check"
+    ]
+  },
+  {
+    "intent_text": "``wait_chain()`` now raises ``ValueError`` at construction time when called with no strategies, instead of raising a confusing ``IndexError`` from ``__call__`` the first time it is used. Empty wait chains have no useful behaviour, so failing early gives a clearer error message.",
+    "positive_node_ids": [
+      "class:wait.wait_chain",
+      "class:wait.wait_base",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none",
+      "class:wait.wait_random"
+    ]
+  },
+  {
+    "intent_text": "`AsyncRetrying` was erroneously implementing `__iter__()`, making tenacity retrying mechanism working but in a synchronous fashion and not waiting as expected. This interface has been removed, `__aiter__()` should be used instead.",
+    "positive_node_ids": [
+      "class:asyncio.__init__.AsyncRetrying",
+      "class:__init__.Retrying",
+      "function:__init__._has_tornado",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result",
+      "function:asyncio.__init__.AsyncRetrying.__aiter__",
+      "function:__init__.BaseRetrying.__iter__",
+      "function:asyncio.__init__.AsyncRetrying.__iter__",
+      "function:__init__.BaseRetrying.iter"
+    ]
+  },
+  {
+    "intent_text": "`wait_base.__radd__` is now annotated as taking the `int` seed that `sum()` supplies, so `sum()` over a list of wait strategies type checks without `type: ignore` on the list items. A non-zero left operand now returns `NotImplemented`, raising `TypeError` at the point of the addition instead of building a wait strategy that fails when called.",
+    "positive_node_ids": [
+      "class:wait.wait_base",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none",
+      "class:wait.wait_random"
+    ]
+  },
+  {
+    "intent_text": "accept ``datetime.timedelta`` instances as argument to ``tenacity.stop.stop_after_delay``",
+    "positive_node_ids": [
+      "class:stop.stop_after_delay",
+      "class:stop._stop_never",
+      "class:stop.stop_after_attempt",
+      "class:stop.stop_all",
+      "class:stop.stop_any",
+      "class:stop.stop_base",
+      "class:stop.stop_before_delay",
+      "class:stop.stop_when_event_set",
+      "function:__init__.BaseRetrying._post_stop_check_actions",
+      "function:__init__.BaseRetrying._run_stop"
+    ]
+  },
+  {
+    "intent_text": "Accept non-standard logger in helpers logging something (eg: structlog, loguru...)",
+    "positive_node_ids": [
+      "function:_utils.LoggerProtocol.log"
+    ]
+  },
+  {
+    "intent_text": "Add ``datetime.timedelta`` as accepted wait unit type.",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "class:wait.wait_base",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none"
+    ]
+  },
+  {
+    "intent_text": "Add ``min`` parameter to ``wait_exponential_jitter`` to set a minimum wait time floor, consistent with ``wait_exponential``. Also accept ``timedelta`` for ``max``, ``jitter``, and ``min`` parameters.",
+    "positive_node_ids": [
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_exponential",
+      "function:wait.wait_base.__add__",
+      "class:wait.wait_base",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none"
+    ]
+  },
+  {
+    "intent_text": "Add ``multiplier`` parameter to ``wait_exponential_jitter``, consistent with ``wait_exponential``.",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "class:wait.wait_exponential",
+      "class:wait.wait_exponential_jitter"
+    ]
+  },
+  {
+    "intent_text": "Add ``retry_if_not_exception_type()`` that allows to retry if a raised exception doesn't match given exceptions.",
+    "positive_node_ids": [
+      "class:retry.retry_if_not_exception_type",
+      "class:asyncio.retry.retry_if_exception",
+      "class:retry.retry_if_exception",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_message",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_unless_exception_type",
+      "function:__init__.retry",
+      "function:__init__.retry#2"
+    ]
+  },
+  {
+    "intent_text": "Add `retry_if_exception_cause_type`and `wait_exponential_jitter` to __all__ of init.py",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.AttemptManager.__init__",
+      "function:__init__.BaseRetrying.__init__",
+      "function:__init__.Future.__init__",
+      "function:__init__.RetryAction.__init__",
+      "function:__init__.RetryCallState.__init__",
+      "function:__init__.RetryError.__init__",
+      "function:asyncio.__init__.AsyncRetrying.__init__",
+      "function:asyncio.retry.retry_all.__init__",
+      "function:asyncio.retry.retry_any.__init__"
+    ]
+  },
+  {
+    "intent_text": "Add a \\\"test\\\" extra",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func"
+    ]
+  },
+  {
+    "intent_text": "Add a ``__repr__`` method to ``RetryCallState`` objects for easier debugging.",
+    "positive_node_ids": [
+      "class:__init__.RetryCallState",
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "function:__init__.BaseAction.__repr__",
+      "function:__init__.BaseRetrying.__repr__",
+      "function:__init__.RetryCallState.__repr__",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3"
+    ]
+  },
+  {
+    "intent_text": "Add a Dependabot configuration submit PRs monthly (as needed) to keep GitHub action versions updated.",
+    "positive_node_ids": [
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._post_stop_check_actions.next_action"
+    ]
+  },
+  {
+    "intent_text": "Add a new `retry_base` class called `retry_if_exception_cause_type` that checks, recursively, if any of the causes of the raised exception is of a certain type.",
+    "positive_node_ids": [
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_unless_exception_type",
+      "class:asyncio.retry.retry_if_exception",
+      "class:retry.retry_if_exception",
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "class:asyncio.retry.retry_any"
+    ]
+  },
+  {
+    "intent_text": "Add an ``exc_info`` option to the ``before_sleep_log()`` strategy.",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "function:before_sleep.before_sleep_log",
+      "function:_utils.LoggerProtocol.log",
+      "function:nap.sleep"
+    ]
+  },
+  {
+    "intent_text": "Add reno (changelog system)",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "function:_utils.LoggerProtocol.log"
+    ]
+  },
+  {
+    "intent_text": "Add type annotations to cover all public API.",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.BaseRetrying._add_action_func",
+      "function:asyncio.__init__.AsyncRetrying._add_action_func",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_unless_exception_type",
+      "class:stop.stop_all"
+    ]
+  },
+  {
+    "intent_text": "Added a link to the documentation, as code snippets are not being rendered properly Changed branch name to main in index.rst",
+    "positive_node_ids": [
+      "function:_utils.get_callback_name",
+      "function:__init__.RetryCallState.get_fn_name",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result"
+    ]
+  },
+  {
+    "intent_text": "Added a new stop function: stop_before_delay, which will stop execution if the next sleep time would cause overall delay to exceed the specified delay. Useful for use cases where you have some upper bound on retry times that you must not exceed, so returning before that timeout is preferable than returning after that timeout.",
+    "positive_node_ids": [
+      "class:stop.stop_before_delay",
+      "class:stop.stop_after_delay",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result",
+      "class:stop.stop_after_attempt",
+      "function:before_sleep.before_sleep_log",
+      "function:before_sleep.before_sleep_nothing",
+      "function:__init__.retry"
+    ]
+  },
+  {
+    "intent_text": "Added the ability to use async functions for retries. This way, you can now use asyncio coroutines for retry strategy predicates.",
+    "positive_node_ids": [
+      "class:asyncio.retry.async_retry_base",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "class:asyncio.retry.retry_all",
+      "class:asyncio.retry.retry_any",
+      "class:asyncio.retry.retry_if_exception",
+      "class:asyncio.retry.retry_if_result",
+      "function:asyncio.__init__._portable_async_sleep"
+    ]
+  },
+  {
+    "intent_text": "Argument `wait` was improperly annotated, making mypy checks fail. Now it's annotated as `typing.Union[wait_base, typing.Callable[[\"RetryCallState\"], typing.Union[float, int]]]`",
+    "positive_node_ids": [
+      "class:wait.wait_base",
+      "class:__init__.RetryCallState",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none"
+    ]
+  },
+  {
+    "intent_text": "Avoid computing an increasingly large power after ``wait_exponential`` has reached its configured maximum wait.",
+    "positive_node_ids": [
+      "class:wait.wait_exponential",
+      "function:after.after_log",
+      "function:after.after_nothing",
+      "class:wait.wait_base",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing"
+    ]
+  },
+  {
+    "intent_text": "Avoid overwriting local contexts when applying the retry decorator.",
+    "positive_node_ids": [
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all",
+      "class:asyncio.retry.retry_any"
+    ]
+  },
+  {
+    "intent_text": "Do not package tests with tenacity.",
+    "positive_node_ids": [
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result",
+      "function:wait.wait_base.__add__",
+      "function:__init__.AttemptManager.__aenter__",
+      "function:__init__.AttemptManager.__aexit__",
+      "function:asyncio.__init__.AsyncRetrying.__aiter__",
+      "function:asyncio.retry.async_retry_base.__and__",
+      "function:retry.retry_base.__and__",
+      "function:stop.stop_base.__and__"
+    ]
+  },
+  {
+    "intent_text": "Explicitly export convenience symbols from tenacity root module",
+    "positive_node_ids": [
+      "function:wait.wait_base.__add__",
+      "function:__init__.AttemptManager.__aenter__",
+      "function:__init__.AttemptManager.__aexit__",
+      "function:asyncio.__init__.AsyncRetrying.__aiter__",
+      "function:asyncio.retry.async_retry_base.__and__",
+      "function:retry.retry_base.__and__",
+      "function:stop.stop_base.__and__",
+      "function:asyncio.__init__.AsyncRetrying.__anext__",
+      "function:__init__.BaseRetrying.__call__",
+      "function:__init__.Retrying.__call__"
+    ]
+  },
+  {
+    "intent_text": "Fix after_log logger format: function name was used with delay formatting.",
+    "positive_node_ids": [
+      "function:_utils.get_callback_name",
+      "function:__init__.RetryCallState.get_fn_name",
+      "class:stop.stop_after_delay",
+      "class:stop.stop_before_delay",
+      "function:after.after_log",
+      "function:_utils.LoggerProtocol.log"
+    ]
+  },
+  {
+    "intent_text": "Fix async loop with retrying code block when result is available.",
+    "positive_node_ids": [
+      "class:__init__.Retrying",
+      "function:asyncio.__init__._portable_async_sleep",
+      "class:asyncio.retry.async_retry_base",
+      "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+      "class:retry.retry_if_not_result",
+      "class:asyncio.retry.retry_if_result",
+      "class:retry.retry_if_result",
+      "function:__init__.RetryCallState.set_result",
+      "class:stop.stop_when_event_set",
+      "function:_utils.wrap_to_async_func"
+    ]
+  },
+  {
+    "intent_text": "Fix issue #288 : __name__ and other attributes for async functions",
+    "positive_node_ids": [
+      "function:asyncio.__init__._portable_async_sleep",
+      "class:asyncio.retry.async_retry_base",
+      "function:asyncio.__init__.AsyncRetrying.wraps.async_wrapped",
+      "function:_utils.wrap_to_async_func"
+    ]
+  },
+  {
+    "intent_text": "Fix setuptools config to include tenacity.asyncio package in release distributions.",
+    "positive_node_ids": [
+      "function:asyncio.__init__.AsyncRetrying.__aiter__",
+      "function:asyncio.retry.async_retry_base.__and__",
+      "function:asyncio.__init__.AsyncRetrying.__anext__",
+      "function:asyncio.__init__.AsyncRetrying.__call__",
+      "function:asyncio.retry.async_retry_base.__call__",
+      "function:asyncio.retry.retry_all.__call__",
+      "function:asyncio.retry.retry_any.__call__",
+      "function:asyncio.retry.retry_if_exception.__call__",
+      "function:asyncio.retry.retry_if_result.__call__",
+      "function:asyncio.__init__.AsyncRetrying.__init__"
+    ]
+  },
+  {
+    "intent_text": "Fix static typing of ``@retry``-decorated instance methods. The ``_RetryDecorated`` protocol did not implement ``__get__``, so type checkers such as mypy and pyright/pylance treated ``instance.method`` the same as the unbound ``Class.method``, requiring an explicit ``self`` argument and reporting an incorrect (``Unknown``/``Any``) return type for ordinary calls like ``instance.method(value=1)``. This was purely a static-analysis issue; the wrapper is a real function at runtime and always bound correctly.",
+    "positive_node_ids": [
+      "class:retry.retry_if_not_exception_type",
+      "class:retry._retry_always",
+      "class:asyncio.retry.retry_any",
+      "class:retry.retry_any",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_result",
+      "class:retry.retry_unless_exception_type",
+      "function:__init__.retry"
+    ]
+  },
+  {
+    "intent_text": "If you're using `Trio <https://trio.readthedocs.io>`__, then ``@retry`` now works automatically. It's no longer necessary to pass ``sleep=trio.sleep``.",
+    "positive_node_ids": [
+      "class:nap.sleep_using_event",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "function:nap.sleep",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all"
+    ]
+  },
+  {
+    "intent_text": "Implement a wait.wait_exponential_jitter per Google's storage retry guide. See https://cloud.google.com/storage/docs/retry-strategy",
+    "positive_node_ids": [
+      "class:wait.wait_exponential_jitter",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "class:wait.wait_exponential",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all"
+    ]
+  },
+  {
+    "intent_text": "Keep ``func.statistics`` visible when a ``@retry``-decorated function is further wrapped by another decorator (for example a timing decorator using ``functools.wraps``). The statistics dict is now reused in place on each call instead of being rebound, so it stays reachable through the outer wrapper's copied ``__dict__`` instead of appearing empty.",
+    "positive_node_ids": [
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "function:__init__.BaseRetrying.statistics",
+      "function:__init__.BaseRetrying.wraps",
+      "function:asyncio.__init__.AsyncRetrying.wraps",
+      "function:asyncio.retry.async_retry_base.__call__",
+      "function:asyncio.retry.retry_all.__call__",
+      "function:asyncio.retry.retry_any.__call__"
+    ]
+  },
+  {
+    "intent_text": "Most part of the code is type annotated. Python 3.10 support has been added.",
+    "positive_node_ids": [
+      "function:__init__._has_tornado",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_unless_exception_type"
+    ]
+  },
+  {
+    "intent_text": "Passing an async ``sleep`` callable (e.g. ``trio.sleep``) to ``@retry`` now correctly uses ``AsyncRetrying``, even when the decorated function is synchronous. Previously, the async sleep would silently not be awaited, resulting in no delay between retries.",
+    "positive_node_ids": [
+      "class:asyncio.retry.async_retry_base",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result",
+      "function:asyncio.__init__._portable_async_sleep",
+      "class:asyncio.__init__.AsyncRetrying",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4"
+    ]
+  },
+  {
+    "intent_text": "Preserve __defaults__ and __kwdefaults__ through retry decorator",
+    "positive_node_ids": [
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all",
+      "class:asyncio.retry.retry_any"
+    ]
+  },
+  {
+    "intent_text": "Prevent ``wait_exponential`` from raising ``ValueError`` when dividing the configured maximum wait by a large multiplier underflows to zero.",
+    "positive_node_ids": [
+      "class:wait.wait_exponential",
+      "class:wait.wait_base",
+      "class:wait.wait_chain",
+      "class:wait.wait_combine",
+      "class:wait.wait_exception",
+      "class:wait.wait_exponential_jitter",
+      "class:wait.wait_fixed",
+      "class:wait.wait_incrementing",
+      "class:wait.wait_none",
+      "class:wait.wait_random"
+    ]
+  },
+  {
+    "intent_text": "Python 3.14 support has been added.",
+    "positive_node_ids": [
+      "function:__init__._has_tornado"
+    ]
+  },
+  {
+    "intent_text": "Python 3.9 has reached end-of-life and is no longer supported. The minimum supported version is now Python 3.10.",
+    "positive_node_ids": [
+      "function:__init__._has_tornado"
+    ]
+  },
+  {
+    "intent_text": "Removed `BaseRetrying.call`: was long time deprecated and produced `DeprecationWarning` Removed `BaseRetrying.fn`: was noted as deprecated API change: `BaseRetrying.begin()` do not require arguments anymore as it not setting `BaseRetrying.fn`",
+    "positive_node_ids": [
+      "class:__init__.BaseRetrying",
+      "function:__init__.BaseRetrying.begin",
+      "function:__init__.BaseRetrying.__call__",
+      "function:__init__.Retrying.__call__",
+      "function:__init__._AsyncRetryDecorator.__call__",
+      "function:__init__._AsyncRetryDecorator.__call__#2",
+      "function:__init__._AsyncRetryDecorator.__call__#3",
+      "function:__init__._AsyncRetryDecorator.__call__#4",
+      "function:__init__._RetryDecorated.__call__",
+      "function:asyncio.__init__.AsyncRetrying.__call__"
+    ]
+  },
+  {
+    "intent_text": "Respects `min` arg for `wait_random_exponential`",
+    "positive_node_ids": [
+      "class:wait.wait_random_exponential",
+      "class:wait.wait_random"
+    ]
+  },
+  {
+    "intent_text": "Restore the value of the `retry` attribute for wrapped functions. Also, clarify that those attributes are write-only and statistics should be read from the function attribute directly.",
+    "positive_node_ids": [
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "function:__init__.BaseRetrying.statistics",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all"
+    ]
+  },
+  {
+    "intent_text": "Restored support for falsy ``wait`` values. ``Retrying(wait=None)``, ``Retrying(wait=0)`` and ``wait=sum([])`` raised ``TypeError`` from inside the retry loop instead of not waiting. The same applied to ``AsyncRetrying``. The error surfaced only once a retry actually happened, so it escaped happy-path tests. Restored ``callable + wait_strategy``. A plain callable is a valid ``WaitBaseT``, but adding one on the left raised ``TypeError`` instead of building a ``wait_combine``. ``wait_combine`` now passes the retry state positionally, matching how ``BaseRetrying`` invokes ``wait``. It previously passed it as the keyword ``retry_state=``, which crashed on any callable whose parameter had a different name.",
+    "positive_node_ids": [
+      "class:asyncio.retry.retry_any",
+      "class:retry.retry_any",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_if_not_result",
+      "class:wait.wait_none",
+      "class:wait.wait_combine",
+      "class:asyncio.__init__.AsyncRetrying",
+      "class:__init__.BaseRetrying",
+      "function:__init__.retry"
+    ]
+  },
+  {
+    "intent_text": "Setting ``tenacity.tornado = None`` -- the usual way a downstream test suite forces the non-tornado code path -- raised ``AttributeError: 'NoneType' object has no attribute 'gen'`` from the ``@retry`` decorator. Tornado availability is read live again rather than from an import-time snapshot.",
+    "positive_node_ids": [
+      "function:__init__._has_tornado",
+      "function:__init__.retry",
+      "function:__init__.retry#2",
+      "function:__init__.retry#3",
+      "function:__init__.retry#4",
+      "class:retry._retry_always",
+      "class:retry._retry_never",
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all"
+    ]
+  },
+  {
+    "intent_text": "Support for Python 3.6 has been removed.",
+    "positive_node_ids": [
+      "function:__init__._has_tornado"
+    ]
+  },
+  {
+    "intent_text": "The ``@retry`` decorator's type overloads for the ``sleep=`` parameter (e.g. ``sleep=trio.sleep``) have been improved. Previously, the async-sleep overload used ``R | Awaitable[R]`` as the return type bound, which was ambiguous: for ``async def f() -> T``, pyright could infer ``R = Coroutine[Any, Any, T]`` instead of ``R = T``, producing false-positive type errors in downstream code.",
+    "positive_node_ids": [
+      "class:asyncio.retry.async_retry_base",
+      "class:asyncio.retry.retry_any",
+      "class:retry.retry_any",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_unless_exception_type",
+      "function:asyncio.__init__._portable_async_sleep",
+      "function:__init__.retry",
+      "function:__init__.retry#2"
+    ]
+  },
+  {
+    "intent_text": "Unit tests can now mock ``nap.sleep()`` for testing in all tenacity usage styles",
+    "positive_node_ids": [
+      "function:nap.sleep",
+      "class:nap.sleep_using_event",
+      "function:asyncio.__init__._portable_async_sleep",
+      "function:before_sleep.before_sleep_log",
+      "function:before_sleep.before_sleep_nothing",
+      "class:asyncio.retry.retry_all",
+      "class:retry.retry_all",
+      "class:stop.stop_all",
+      "function:nap.sleep_using_event.__call__",
+      "function:nap.sleep_using_event.__init__"
+    ]
+  },
+  {
+    "intent_text": "Use `black` for code formatting and validate using `black --check`. Code compatibility: py26-py39. Enforce maximal line length to 120 symbols",
+    "positive_node_ids": [
+      "function:retry.retry_if_exception_message._check",
+      "function:retry.retry_if_exception_type._check",
+      "function:retry.retry_if_not_exception_message._check",
+      "function:retry.retry_if_not_exception_type._check",
+      "function:retry.retry_unless_exception_type._check",
+      "function:__init__.BaseRetrying._post_retry_check_actions",
+      "function:__init__.BaseRetrying._post_stop_check_actions",
+      "function:__init__.BaseRetrying._post_stop_check_actions.exc_check",
+      "class:nap.sleep_using_event"
+    ]
+  },
+  {
+    "intent_text": "Use str.format to format the logs internally to make logging compatible with other logger such as loguru.",
+    "positive_node_ids": [
+      "function:__init__.BaseAction.__str__",
+      "function:__init__.BaseRetrying.__str__",
+      "function:__init__.RetryError.__str__",
+      "function:_utils.LoggerProtocol.log"
+    ]
+  },
+  {
+    "intent_text": "When ``reraise=True`` and ``TryAgain`` is raised from within an ``except`` block, the underlying exception that triggered the retry is now reraised once attempts are exhausted, instead of the opaque ``TryAgain`` sentinel. A bare ``TryAgain`` raised without an active exception keeps reraising ``TryAgain`` as before.",
+    "positive_node_ids": [
+      "class:asyncio.retry.retry_if_exception",
+      "class:retry.retry_if_exception",
+      "class:retry.retry_if_exception_cause_type",
+      "class:retry.retry_if_exception_message",
+      "class:retry.retry_if_exception_type",
+      "class:retry.retry_if_not_exception_message",
+      "class:retry.retry_if_not_exception_type",
+      "class:retry.retry_unless_exception_type",
+      "function:__init__.RetryError.reraise",
+      "function:__init__.retry"
+    ]
+  }
+]

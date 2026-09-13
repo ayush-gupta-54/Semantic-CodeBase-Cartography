@@ -1,0 +1,11 @@
+
+# Virtual environments - see README.md "Environment setup": each
+# contributor creates their own locally, it is never committed.
+.venv/
+venv/
+ 
+# Python bytecode/build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+ 

@@ -1,0 +1,10 @@
+{
+  "config": {
+    "seed": 42,
+    "epochs": 30,
+    "embedder": "hash",
+    "max_nodes": 10
+  },
+  "fingerprint": "1e9d4d95a3598d4e",
+  "written_at": 1789283869.8214157
+}

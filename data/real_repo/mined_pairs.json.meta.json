@@ -1,0 +1,9 @@
+{
+  "config": {
+    "source_dir": "real_repo/source/tenacity",
+    "max_nodes": 10,
+    "test_fraction": 0.3
+  },
+  "fingerprint": "2a469e8eecbd185e",
+  "written_at": 1789226071.1834557
+}
