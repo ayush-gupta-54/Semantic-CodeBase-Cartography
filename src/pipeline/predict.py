@@ -1,0 +1,134 @@
+"""Phase 15, Sub-phase 1: score ANY repo against an already-trained
+checkpoint - zero mining, zero training, no `.git` history or release
+notes required for the repo being analyzed.
+
+This is the piece that makes "send a repo, get blast-radius highlights"
+work on a repo the model never trained on. It rests on two facts, both
+already true of this codebase, not new model logic:
+
+  1. `RGCNModel`'s weight matrices are per-relation-type and fixed-shape
+     (`768 -> hidden -> 128`), independent of how many nodes a graph has
+     (see `src/gnn/rgcn.py`) - architecturally inductive, not tied to a
+     specific graph.
+  2. `src.training.checkpoint.load_checkpoint()` (Phase 8) already
+     restores saved weights into a freshly-constructed model of the same
+     architecture - it doesn't care whether that model's about to run
+     forward() over the graph it was trained on or a different one.
+
+Composing those two facts - ingest+embed a new repo, build a fresh model
+shell, load a pretrained checkpoint into it, run inference - is the
+entire trick.
+
+**The one constraint that actually matters, not a nitpick:** whatever
+embedder (`hash` vs real CodeBERT) produced `checkpoint_dir`'s training
+data MUST be the same embedder used here. `IntentProjectionHead`'s
+learned weights live in that specific encoder's vector space - passing a
+mismatched embedder won't raise an error, it will just silently produce
+meaningless scores. `embedder="real"` is the default for exactly this
+reason: it's the only choice that has a chance of generalizing to a repo
+the checkpoint never saw (see README's Phase 15 section for why).
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from typing import Optional
+
+from src.evaluation.hash_embedder import HashEmbedder
+from src.gnn.graph_dataset import load_graph_dataset
+from src.gnn.rgcn import RGCNModel
+from src.intent.intent_encoder import IntentEncoder
+from src.intent.prediction_head import IntentProjectionHead
+from src.real_repo import pipeline as real_repo_pipeline
+from src.real_repo.cartography_pipeline import _graph_data, predict_with_trained_trainer
+from src.training.checkpoint import load_checkpoint
+from src.visualization.cartographer_ui import render_cartography_map
+
+
+@dataclass
+class InferenceBundle:
+    """Duck-types the exact 4 attributes
+    `cartography_pipeline.predict_with_trained_trainer()` reads off a
+    `ModelTrainer` (`.graph`, `.rgcn_model`, `.prediction_head`,
+    `.intent_encoder`) - deliberately NOT a real `ModelTrainer`, since
+    inference needs no optimizer, no seed, no checkpoint_dir of its own.
+    Building a real `ModelTrainer` here would work too (duck typing), but
+    would construct and immediately discard an Adam optimizer for no
+    reason.
+    """
+
+    graph: object
+    rgcn_model: RGCNModel
+    prediction_head: IntentProjectionHead
+    intent_encoder: object
+
+
+def _paths(data_root: str) -> dict:
+    return real_repo_pipeline._paths(data_root)  # noqa: SLF001 - shared internal helper, same pattern as nodes.py
+
+
+def predict_pretrained(
+    source_dir: str,
+    data_root: str,
+    checkpoint_dir: str,
+    intent_text: str,
+    embedder: str = "real",
+    output_html: Optional[str] = None,
+) -> dict:
+    """Ingest + embed ANY repo, score it against an already-trained
+    checkpoint, and render the result.
+
+    Args:
+        source_dir: path to the repo to analyze - no `.git` history or
+            release notes needed, unlike `train`/`mine`.
+        data_root: scratch output location for THIS repo's graph/
+            embeddings. Keep it separate from wherever `checkpoint_dir`'s
+            own training data_root was, so re-running this against a
+            different repo doesn't clobber another repo's ingested graph.
+        checkpoint_dir: directory containing `rgcn_state.pt` +
+            `prediction_head_state.pt` from a previous `train` run, e.g.
+            `data/real_repo/checkpoints_mined`.
+        intent_text: the natural-language intent to score every node
+            against.
+        embedder: "hash" or "real" - MUST match whatever embedder
+            produced `checkpoint_dir`'s training data (see module
+            docstring). Defaults to "real".
+        output_html: where to write the rendered map. Defaults to
+            `<data_root>/cartography_map.html`.
+
+    Returns:
+        {"predictions": [(node_id, score), ...], "output_html": str}
+
+    Raises:
+        FileNotFoundError: if `checkpoint_dir` doesn't contain a valid
+            checkpoint (surfaced directly from `torch.load()` inside
+            `load_checkpoint()` - not caught/reworded here, so the
+            original path shows up in the traceback).
+    """
+    real_repo_pipeline.ingest(source_dir=source_dir, data_root=data_root)
+    embedder_obj = None if embedder == "real" else HashEmbedder()
+    real_repo_pipeline.embed(data_root=data_root, repo_root=source_dir, embedder=embedder_obj)
+
+    paths = _paths(data_root)
+    graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
+
+    # Same construction as nodes.py's TrainNode - architecture must match
+    # exactly what checkpoint_dir was trained with, or load_checkpoint()'s
+    # load_state_dict() call raises a shape-mismatch error.
+    rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
+    prediction_head = IntentProjectionHead(
+        intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features
+    )
+    load_checkpoint(rgcn_model, prediction_head, checkpoint_dir)
+
+    intent_encoder = IntentEncoder() if embedder == "real" else IntentEncoder(embedder=HashEmbedder())
+    bundle = InferenceBundle(
+        graph=graph, rgcn_model=rgcn_model, prediction_head=prediction_head, intent_encoder=intent_encoder
+    )
+
+    predictions = predict_with_trained_trainer(bundle, intent_text)
+
+    output_html = output_html or os.path.join(data_root, "cartography_map.html")
+    render_cartography_map(_graph_data(paths["graph_dir"]), predictions, output_html, title=intent_text)
+
+    return {"predictions": predictions, "output_html": output_html}

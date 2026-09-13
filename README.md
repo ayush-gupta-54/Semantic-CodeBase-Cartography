@@ -18,7 +18,7 @@
 | 12. Commit mining + visualization | ✅ Complete                                                  |
 | 13. Mined-data training & real-embedder revalidation | ✅ Complete                                 |
 | 14. DAG-orchestrated pipeline     | ✅ Complete - verified end-to-end on real hardware, 2 bugs found & patched, see "Phase 14" |
-| 15. Web GUI for training & blast-radius prediction | 🗓️ Planned - 9 sub-phases scoped, see "Phase 15" |
+| 15. Web GUI for training & blast-radius prediction | 🚧 In progress - Sub-phase 1 (`predict_pretrained()`) complete & verified, see "Phase 15" |
 
 Pipeline so far:
 
@@ -1730,7 +1730,7 @@ python main_pipeline.py --target real_repo/source/tenacity --all
 python main_pipeline.py --target real_repo/source/tenacity --stage train --seed 123
 ```
 
-## Phase 15: Web GUI for Training & Blast-Radius Prediction (planned)
+## Phase 15: Web GUI for Training & Blast-Radius Prediction (in progress)
 
 Two goals drove this phase's scoping, both against real constraints found
 while designing it:
@@ -1753,17 +1753,54 @@ while designing it:
 
 Phases, in dependency order:
 
-| Sub-phase | Goal | Depends on |
-|---|---|---|
-| 0 | Apply the Phase 14 patches above (now 3 bugs/fixes) | - |
-| 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 |
-| 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 |
-| 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 |
-| 4 | Minimal GUI: train page (upload+hyperparams) + analyze page (model dropdown+intent box), reusing Phase 12's pyvis HTML output | 3 |
-| 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 |
-| 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 |
-| 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 |
-| 8 (only if exposed beyond localhost) | Auth, upload limits, zip-slip-safe extraction, scratch-dir cleanup, checkpoint storage limits | 3+ |
+| Sub-phase | Goal | Depends on | Status |
+|---|---|---|---|
+| 0 | Apply the Phase 14 patches above (now 3 bugs/fixes) | - | ✅ Complete, verified on real hardware |
+| 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 | ✅ Complete, verified on real hardware |
+| 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | 🗓️ Planned |
+| 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | 🗓️ Planned |
+| 4 | Minimal GUI: train page (upload+hyperparams) + analyze page (model dropdown+intent box), reusing Phase 12's pyvis HTML output | 3 | 🗓️ Planned |
+| 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
+| 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
+| 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
+| 8 (only if exposed beyond localhost) | Auth, upload limits, zip-slip-safe extraction, scratch-dir cleanup, checkpoint storage limits | 3+ | 🗓️ Planned |
+
+### Sub-phase 1 results (`src/pipeline/predict.py`)
+
+`predict_pretrained(source_dir, data_root, checkpoint_dir, intent_text,
+embedder)` composes entirely existing pieces - `real_repo.pipeline.
+ingest()`/`embed()` (generic, no `.git` needed), a freshly-constructed
+`RGCNModel`/`IntentProjectionHead` shell, `training.checkpoint.
+load_checkpoint()` (Phase 8), and `cartography_pipeline.
+predict_with_trained_trainer()` + `visualization.cartographer_ui.
+render_cartography_map()` (both Phase 12) - via a small `InferenceBundle`
+dataclass that duck-types the 4 attributes those functions need, without
+constructing an unused `ModelTrainer`/optimizer. No Phase 1-13 file was
+modified. `main_pipeline.py` gained a `--predict` mode (mutually
+exclusive with `--all`/`--stage`) that does **not** participate in the
+DAG/orchestrator - no caching, ad hoc by design, since scoring an
+arbitrary uploaded repo isn't a cacheable pipeline stage the way
+ingest/embed/train are.
+
+**Verified on real hardware, not just in test:** `tests/test_predict.py`
+builds a checkpoint shaped for tenacity's ~354-node graph, then scores
+`sample_repo`'s 8-node graph with it, asserting the prediction count and
+exact node-ID set match the *smaller* graph - proving the
+inductive/shape-independence claim end to end rather than only in a
+docstring (2/2 passed). A live CLI run went further: `--predict
+--source-dir sample_repo --checkpoint-dir data/real_repo/checkpoints_mined
+--embedder hash` loaded the real tenacity-trained checkpoint into a fresh
+shell and correctly scored all 8 of `sample_repo`'s real nodes
+(`function:auth.login`, `module:database`, etc. - the same node set
+Phase 9's evaluation table uses) with no shape errors, no missing/
+duplicated nodes.
+
+**Known gap this surfaced, scoped into Sub-phase 2:** `predict_pretrained`
+has no way to verify `--embedder` actually matches whatever embedder
+trained `--checkpoint-dir` - nothing currently records that. The CLI logs
+an unconditional reminder rather than a real mismatch check; Sub-phase 2's
+per-checkpoint metadata sidecar is what turns that into an actual
+detection.
 
 **A concrete, known limitation to plan around, not paper over:** the
 tenacity checkpoint currently trains on only 51 mined pairs from one
@@ -1795,8 +1832,10 @@ own release-note history:
     on re-run, correctly re-run on cache invalidation) all confirmed.
     Two bugs found by that real run were patched - see "Phase 14" for
     the write-up and regression tests.
-15. Web GUI for training & blast-radius prediction 🗓️ planned - 9
-    sub-phases scoped, see "Phase 15"
+15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
+    phase 0 (Phase 14 bugfixes) and Sub-phase 1 (`predict_pretrained()`)
+    both complete and verified on real hardware; Sub-phases 2-8 planned,
+    see "Phase 15"
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in
