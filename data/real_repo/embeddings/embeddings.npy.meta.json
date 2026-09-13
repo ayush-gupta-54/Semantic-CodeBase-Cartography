@@ -1,9 +1,0 @@
-{
-  "config": {
-    "data_root": "data/real_repo",
-    "repo_root": "real_repo/source/tenacity/tenacity",
-    "embedder": "hash"
-  },
-  "fingerprint": "23dddd423a460f13",
-  "written_at": 1789226071.0481515
-}

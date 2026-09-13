@@ -1,9 +1,0 @@
-{
-  "config": {
-    "intent_text": "Add retry timeout support",
-    "seed": 42,
-    "epochs": 30
-  },
-  "fingerprint": "83183015317aeaf2",
-  "written_at": 1789283944.953686
-}

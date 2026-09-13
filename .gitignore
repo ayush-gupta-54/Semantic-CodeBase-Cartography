@@ -1,11 +1,32 @@
-
 # Virtual environments - see README.md "Environment setup": each
 # contributor creates their own locally, it is never committed.
 .venv/
 venv/
- 
+
 # Python bytecode/build artifacts
 __pycache__/
 *.py[cod]
 *.egg-info/
- 
+
+# Phase 14/15 pipeline outputs that regenerate on every train/evaluate/
+# visualize/predict run and never need to be reviewed as source - see
+# README.md's "Phase 14" section (the git-merge conflict on these exact
+# binary checkpoint files is what prompted this). Deliberately NOT
+# ignoring data/real_repo/graphs/, data/real_repo/embeddings/, or
+# data/real_repo/mined_pairs.json - tests/test_commit_miner.py and others
+# read those directly with no regeneration/skip guard, and they're
+# comparatively stable (only change when ingest/mine actually rerun).
+# Same logic for sample_repo's data/graphs/, data/embeddings/,
+# data/gnn_embeddings/, data/checkpoints/ - checksum-verified fixtures,
+# never meant to change.
+data/real_repo/checkpoints/
+data/real_repo/checkpoints_mined/
+data/real_repo/gnn_embeddings/
+data/real_repo/cartography_map.html
+data/real_repo/mined_vs_simulated_report.json
+data/real_repo/ablation_report.json
+*.meta.json
+
+# Phase 15 predict scratch directories - one per --predict run, entirely
+# regenerable, not tied to any specific repo you'll want to keep around.
+data/predict_*/
