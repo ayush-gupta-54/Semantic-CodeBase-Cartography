@@ -1,0 +1,16 @@
+# Enforce LF line endings for all text files, regardless of which OS
+# checked them out or which editor saved them. This project's source has
+# been consistently LF since its start; a mix crept in after a Windows-
+# side editor saved a few files with CRLF (nodes.py, predict.py,
+# main_pipeline.py, README.md, trainer.py), which would otherwise keep
+# showing as a whole-file diff (every line "changed") for no real content
+# reason - exactly the kind of noise that made the earlier checkpoint
+# merge conflict harder to read than it needed to be.
+* text=auto eol=lf
+
+# Vendored third-party library (pyvis's bundled vis-network.js) - leave
+# completely untouched. Normalizing line endings inside a minified,
+# upstream-maintained file is pure risk (harder future diffing against
+# upstream, and minified JS can embed meaningful \r bytes inside string
+# literals) for zero benefit.
+lib/** -text

@@ -27,13 +27,17 @@ data/real_repo/mined_vs_simulated_report.json
 data/real_repo/ablation_report.json
 *.meta.json
 
-# Phase 15, Sub-phase 2: model registry sidecars. Every model.json lives
-# INSIDE a checkpoint directory that's already ignored above
-# (data/checkpoints/, data/real_repo/checkpoints_mined/, etc.), so this
-# line is redundant there - it's here as a deliberate safety net for a
-# checkpoint produced by an ad-hoc/manual run outside those two known
-# locations (e.g. a custom --data-root), so a registry sidecar can never
-# slip into a commit no matter where its checkpoint happened to land.
+# Phase 15, Sub-phase 2: model registry sidecars. model.json lives INSIDE
+# a checkpoint directory - for data/real_repo/checkpoints_mined/ and
+# data/real_repo/checkpoints/ that's already covered by the ignore rules
+# above, so this line is redundant there. It is NOT redundant for
+# data/checkpoints/ (sample_repo's) - that directory is deliberately kept
+# tracked above as a checksum-verified fixture, so a model.json written
+# into it would otherwise get committed. This blanket rule is what
+# actually stops that, plus covers any ad-hoc/manual run outside every
+# known location (e.g. a custom --data-root) - a registry sidecar can
+# never slip into a commit no matter where its checkpoint happened to
+# land.
 model.json
 
 # Phase 15 predict scratch directories - one per --predict run, entirely

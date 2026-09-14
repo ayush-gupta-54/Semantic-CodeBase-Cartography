@@ -387,7 +387,7 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
             os.path.join(paths["embedding_dir"], "embeddings.npy"),
             os.path.join(cfg.data_root, "mined_pairs.json"),
         ],
-        outputs=[rgcn_path, prediction_head_path],
+        outputs=[rgcn_path, prediction_head_path, os.path.join(checkpoint_dir, "model.json")],
         run_fn=run_fn,
         config_fn=lambda: {
             "seed": cfg.seed,
