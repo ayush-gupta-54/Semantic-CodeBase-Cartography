@@ -47,7 +47,8 @@ import sys
 
 from src.pipeline.nodes import PipelineConfig, build_nodes, resolve_target
 from src.pipeline.orchestrator import OrchestratorError, run_pipeline
-from src.pipeline.predict import predict_pretrained
+from src.pipeline.predict import EmbedderMismatchError, predict_pretrained
+from src.pipeline.registry import ModelRegistry
 
 STAGE_CHOICES = ["ingest", "embed", "gnn", "mine", "train", "evaluate", "visualize", "ablate"]
 
@@ -68,8 +69,13 @@ def parse_args(argv=None):
     mode_group.add_argument(
         "--predict",
         action="store_true",
-        help="Score --source-dir against --checkpoint-dir for --intent-text. No DAG, no mining/training, "
-        "no .git history required on --source-dir.",
+        help="Score --source-dir against --checkpoint-dir (or --model-id) for --intent-text. "
+        "No DAG, no mining/training, no .git history required on --source-dir.",
+    )
+    mode_group.add_argument(
+        "--list-models",
+        action="store_true",
+        help="List every registered trained model (source repo, embedder, hyperparameters, held-out MRR) and exit.",
     )
 
     parser.add_argument("--force", action="store_true", help="Bypass caching; re-run every executed DAG stage.")
@@ -92,25 +98,69 @@ def parse_args(argv=None):
         "--checkpoint-dir",
         default=None,
         help="(--predict only) directory with rgcn_state.pt + prediction_head_state.pt, "
-        "e.g. data/real_repo/checkpoints_mined",
+        "e.g. data/real_repo/checkpoints_mined. Ignored if --model-id is given.",
+    )
+    parser.add_argument(
+        "--model-id",
+        default=None,
+        help="(--predict only) look up --checkpoint-dir via the model registry instead of passing it directly "
+        "- see --list-models. A model_id IS its checkpoint_dir path, so this is a convenience lookup, "
+        "not a separate ID space.",
+    )
+    parser.add_argument(
+        "--allow-embedder-mismatch",
+        action="store_true",
+        help="(--predict only) bypass the hard refusal when --embedder disagrees with the registry's "
+        "recorded embedder for this checkpoint. Only for deliberate testing/debugging - see "
+        "src/pipeline/predict.py's EmbedderMismatchError docstring for why this defaults to a refusal.",
     )
 
     args = parser.parse_args(argv)
-    if not args.all and not args.stage and not args.predict:
-        parser.error("pass --all, --stage <name>, or --predict")
-    if args.predict and (not args.source_dir or not args.checkpoint_dir):
-        parser.error("--predict requires --source-dir and --checkpoint-dir")
+    if not args.all and not args.stage and not args.predict and not args.list_models:
+        parser.error("pass --all, --stage <name>, --predict, or --list-models")
+    if args.predict and not args.source_dir:
+        parser.error("--predict requires --source-dir")
+    if args.predict and not args.checkpoint_dir and not args.model_id:
+        parser.error("--predict requires --checkpoint-dir or --model-id")
     return args
+
+
+def _run_list_models(args) -> int:
+    records = ModelRegistry().list()
+    if not records:
+        print("No registered models found under data/. Run --stage train (or --all) first.")
+        return 0
+
+    print(f"{'model_id':<45}{'source_repo':<28}{'embedder':<10}{'epochs':>7}{'MRR':>9}")
+    for record in records:
+        if "error" in record:
+            print(f"  [unreadable] {record['checkpoint_dir']}: {record['error']}")
+            continue
+        mrr = record.get("held_out_mrr")
+        mrr_str = f"{mrr:.4f}" if mrr is not None else "n/a"
+        print(
+            f"{record['model_id']:<45}{record['source_repo']:<28}{record['embedder']:<10}"
+            f"{record['epochs']:>7}{mrr_str:>9}"
+        )
+    return 0
 
 
 def _run_predict(args) -> int:
     embedder = args.embedder or "real"
+    checkpoint_dir = args.checkpoint_dir
+    if args.model_id:
+        entry = ModelRegistry().get(args.model_id)
+        if entry is None:
+            print(f"error: no registered model with model_id {args.model_id!r} - see --list-models", file=sys.stderr)
+            return 1
+        checkpoint_dir = entry["checkpoint_dir"]
+
     data_root = args.data_root or os.path.join(
         "data", "predict_" + os.path.basename(os.path.normpath(args.source_dir))
     )
 
     print(f"Analyzing: {args.source_dir}")
-    print(f"Checkpoint: {args.checkpoint_dir}  (embedder={embedder})")
+    print(f"Checkpoint: {checkpoint_dir}  (embedder={embedder})")
     print(f"Scratch data_root: {data_root}")
     if embedder != "real":
         print(
@@ -123,12 +173,16 @@ def _run_predict(args) -> int:
         result = predict_pretrained(
             source_dir=args.source_dir,
             data_root=data_root,
-            checkpoint_dir=args.checkpoint_dir,
+            checkpoint_dir=checkpoint_dir,
             intent_text=args.intent_text,
             embedder=embedder,
+            allow_embedder_mismatch=args.allow_embedder_mismatch,
         )
     except FileNotFoundError as exc:
-        print(f"error: no checkpoint found in {args.checkpoint_dir!r} - {exc}", file=sys.stderr)
+        print(f"error: no checkpoint found in {checkpoint_dir!r} - {exc}", file=sys.stderr)
+        return 1
+    except EmbedderMismatchError as exc:
+        print(f"error: {exc}", file=sys.stderr)
         return 1
 
     print(f"Intent: {args.intent_text!r}")
@@ -178,6 +232,8 @@ def _run_pipeline(args) -> int:
 
 def main(argv=None):
     args = parse_args(argv)
+    if args.list_models:
+        return _run_list_models(args)
     if args.predict:
         return _run_predict(args)
     return _run_pipeline(args)

@@ -38,12 +38,14 @@ import os
 from dataclasses import dataclass, field
 from typing import Optional
 
+from src.evaluation.evaluator import ModelEvaluator
 from src.evaluation.hash_embedder import HashEmbedder
 from src.gnn.graph_dataset import load_graph_dataset
 from src.gnn.rgcn import RGCNModel
 from src.intent.intent_encoder import IntentEncoder
 from src.intent.prediction_head import IntentProjectionHead
 from src.pipeline.orchestrator import Node
+from src.pipeline.registry import ModelRegistry
 from src.real_repo import cartography_pipeline
 from src.real_repo import mined_training
 from src.real_repo import pipeline as real_repo_pipeline
@@ -188,6 +190,34 @@ def _mined_checkpoint_dir(cfg: PipelineConfig) -> str:
     return os.path.join(cfg.data_root, "checkpoints_mined")
 
 
+def _compute_held_out_mrr(graph, rgcn_model, prediction_head, intent_encoder, test_pairs) -> Optional[float]:
+    """Best-effort held-out MRR for the checkpoint `_build_train_node` just
+    produced, using `mine`'s own test split and the model already sitting
+    in memory - see README's "Phase 15, Sub-phase 2" section for why this
+    lives in `train`, not `evaluate`: `evaluate` is opaque and trains its
+    OWN separate model internally (see `_build_evaluate_node`'s
+    docstring) - it never touches the checkpoint `train` writes, so
+    nothing else in this codebase ever computes an MRR for THIS specific
+    checkpoint. Doing it here costs one extra forward pass over an
+    already-loaded graph and already-encoded test intents - not a second
+    train/eval cycle.
+
+    Returns `None` (never raises) if `test_pairs` is empty or evaluation
+    fails for any reason - a registry entry with no MRR is a normal,
+    expected outcome (e.g. a target with too few mined pairs to hold any
+    out), not a training failure worth crashing the whole `train` stage
+    over. This is the "graceful fallback" the registry's `held_out_mrr`
+    field is documented to allow.
+    """
+    if not test_pairs:
+        return None
+    try:
+        evaluator = ModelEvaluator(graph, rgcn_model, prediction_head, intent_encoder=intent_encoder)
+        return evaluator.evaluate_dataset(test_pairs)["mrr"]
+    except Exception:
+        return None
+
+
 # ---------------------------------------------------------------------------
 # Node builders
 # ---------------------------------------------------------------------------
@@ -302,7 +332,7 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
     paths = _paths(cfg.data_root)
 
     def run_fn(config):
-        _all_pairs, train_pairs, _test_pairs = mined_training.build_mined_dataset(
+        all_pairs, train_pairs, test_pairs = mined_training.build_mined_dataset(
             source_dir=cfg.mining_source_dir,
             data_root=cfg.data_root,
             max_nodes=cfg.max_nodes,
@@ -324,11 +354,31 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
         trainer_kwargs = {"seed": cfg.seed, "lr": cfg.lr, "checkpoint_dir": checkpoint_dir}
         if cfg.num_negatives is not None:
             trainer_kwargs["num_negatives"] = cfg.num_negatives
+        intent_encoder = _build_intent_encoder(cfg)
         trainer = ModelTrainer(
-            graph, rgcn_model, prediction_head, intent_encoder=_build_intent_encoder(cfg), **trainer_kwargs
+            graph, rgcn_model, prediction_head, intent_encoder=intent_encoder, **trainer_kwargs
         )
         trainer.train(train_pairs, epochs=cfg.epochs, verbose=False)
         save_checkpoint(trainer.rgcn_model, trainer.prediction_head, checkpoint_dir)
+
+        held_out_mrr = _compute_held_out_mrr(
+            graph, trainer.rgcn_model, trainer.prediction_head, intent_encoder, test_pairs
+        )
+        ModelRegistry().register(
+            checkpoint_dir,
+            source_repo=cfg.target,
+            embedder=cfg.embedder,
+            epochs=cfg.epochs,
+            seed=cfg.seed,
+            lr=cfg.lr,
+            mined_pair_count=len(train_pairs),
+            held_out_mrr=held_out_mrr,
+            extra={
+                "num_mined_pairs_total": len(all_pairs),
+                "num_test_pairs": len(test_pairs),
+                "num_negatives": cfg.num_negatives,
+            },
+        )
 
     return Node(
         name="train",

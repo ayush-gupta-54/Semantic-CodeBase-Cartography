@@ -1757,7 +1757,7 @@ Phases, in dependency order:
 |---|---|---|---|
 | 0 | Apply the Phase 14 patches above (now 3 bugs/fixes) | - | ✅ Complete, verified on real hardware |
 | 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 | ✅ Complete, verified on real hardware |
-| 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | 🗓️ Planned |
+| 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | ✅ Complete, verified on real hardware |
 | 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | 🗓️ Planned |
 | 4 | Minimal GUI: train page (upload+hyperparams) + analyze page (model dropdown+intent box), reusing Phase 12's pyvis HTML output | 3 | 🗓️ Planned |
 | 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
@@ -1802,6 +1802,61 @@ an unconditional reminder rather than a real mismatch check; Sub-phase 2's
 per-checkpoint metadata sidecar is what turns that into an actual
 detection.
 
+### Sub-phase 2 results (`src/pipeline/registry.py`)
+
+**Design, and why:** one JSON sidecar per checkpoint
+(`<checkpoint_dir>/model.json`), not a central index file - the same
+"metadata lives next to the artifact it describes" pattern
+`orchestrator.write_meta()` already uses for `<primary_output>.meta.json`,
+not a new one. `model_id` IS the checkpoint_dir path, not a generated ID -
+`checkpoint_dir` is already the sole identity a trained model has
+everywhere else in this codebase (`save_checkpoint`/`load_checkpoint`/
+`predict_pretrained` all key off it directly); a second, parallel ID
+scheme would just be a second identity that can drift from the first.
+`list()` globs the filesystem rather than reading a central index -
+deliberately O(directories) instead of O(1), which is free at this
+project's actual scale (dozens of checkpoints, not millions) and buys
+real correctness a central index can't: delete a checkpoint directory by
+hand, and its registry entry disappears with it automatically, instead of
+a stale index still listing a model that no longer exists.
+
+**Closing constraint #1 (the embedder/checkpoint mismatch):**
+`predict_pretrained()` now looks up `checkpoint_dir` in the registry
+before doing anything else, and **refuses outright**
+(`EmbedderMismatchError`, non-zero CLI exit) if `--embedder` disagrees
+with what's recorded - not a warning, because the actual failure mode is
+silent: `IntentProjectionHead.score()` runs and returns numbers regardless
+of whether the embedder matches, it just returns numbers computed in the
+wrong vector space. An unregistered `checkpoint_dir` (no `model.json`, e.g.
+one saved directly via `save_checkpoint()` from before the registry
+existed) is never blocked - there's nothing recorded to compare against.
+`--allow-embedder-mismatch` is the documented, explicit escape hatch.
+
+**Held-out MRR: computed automatically, with a graceful fallback to
+`null`.** `_build_train_node`'s `run_fn` already has the just-trained
+model and `mine`'s own test split in memory right after
+`save_checkpoint()` - one more `ModelEvaluator.evaluate_dataset()` call
+against that split is nearly free (no re-ingest, no re-mine), and gives
+every registered model a real, comparable MRR by default rather than
+requiring a separate manual step. `nodes._compute_held_out_mrr()` catches
+every failure mode (empty test split, evaluation error) and returns
+`None` rather than crashing the training run over a metric that's
+informative but not load-bearing.
+
+**Verified on real hardware, not just in test:** a live `--stage train`
+run against `real_repo/source/tenacity` (`--embedder hash`, 5 epochs)
+produced a real `data/real_repo/checkpoints_mined/model.json` with
+`held_out_mrr: 0.1736` computed automatically, discoverable via
+`--list-models`. A live `--predict --model-id
+data/real_repo/checkpoints_mined --embedder real` correctly refused with
+a clear `EmbedderMismatchError` (exit code 1) since that checkpoint was
+registered as `embedder=hash`; the same command with `--embedder hash`
+proceeded and scored `sample_repo` correctly; `--allow-embedder-mismatch`
+correctly bypassed the refusal. `tests/test_registry.py` (13 tests) and
+6 new tests in `tests/test_predict.py` cover this - full suite: **208
+passed, 11 deselected** (real-CodeBERT, network-gated - unchanged from
+before this sub-phase).
+
 **A concrete, known limitation to plan around, not paper over:** the
 tenacity checkpoint currently trains on only 51 mined pairs from one
 narrow-domain (retry/resilience) repo. It will pick up
@@ -1810,10 +1865,10 @@ generalization to unrelated codebases is unproven without Sub-phase 7.
 
 ## Project completion status
 
-All 13 phases of the roadmap are implemented, tested, and verified
-end-to-end against the `sample_repo` artifacts, the real, vendored
-`tenacity` repository, and now real, mined supervision from `tenacity`'s
-own release-note history:
+All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased
+roadmap) are implemented, tested, and verified end-to-end against the
+`sample_repo` artifacts, the real, vendored `tenacity` repository, and now
+real, mined supervision from `tenacity`'s own release-note history:
 
 1-3. Ingestion → parsing → graph construction ✅ (globally-unique node
      IDs at real-repo scale, Phase 11)
@@ -1833,9 +1888,11 @@ own release-note history:
     Two bugs found by that real run were patched - see "Phase 14" for
     the write-up and regression tests.
 15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
-    phase 0 (Phase 14 bugfixes) and Sub-phase 1 (`predict_pretrained()`)
-    both complete and verified on real hardware; Sub-phases 2-8 planned,
-    see "Phase 15"
+    phase 0 (Phase 14 bugfixes), Sub-phase 1 (`predict_pretrained()`), and
+    Sub-phase 2 (model registry, embedder-mismatch hard refusal,
+    automatic held-out MRR) all complete and verified on real hardware
+    (208/208 full suite, 0 skipped); Sub-phases 3-8 planned, see
+    "Phase 15"
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in

@@ -39,10 +39,29 @@ from src.gnn.graph_dataset import load_graph_dataset
 from src.gnn.rgcn import RGCNModel
 from src.intent.intent_encoder import IntentEncoder
 from src.intent.prediction_head import IntentProjectionHead
+from src.pipeline.registry import ModelRegistry
 from src.real_repo import pipeline as real_repo_pipeline
 from src.real_repo.cartography_pipeline import _graph_data, predict_with_trained_trainer
 from src.training.checkpoint import load_checkpoint
 from src.visualization.cartographer_ui import render_cartography_map
+
+
+class EmbedderMismatchError(Exception):
+    """Raised by `predict_pretrained()` when `embedder` disagrees with
+    what the registry recorded for `checkpoint_dir` at training time (see
+    the module docstring's "one constraint that actually matters" and
+    README's "Phase 15, Sub-phase 2" section).
+
+    This is a hard refusal, not a warning, on purpose: a mismatch here
+    does not raise on its own downstream - `IntentProjectionHead.score()`
+    happily runs and returns numbers - it just silently returns
+    meaningless relevance scores, because those weights live in a
+    specific encoder's vector space that a different embedder's output
+    doesn't share. A wrong-but-plausible-looking number is a worse
+    failure mode than a loud error, so this refuses by default; pass
+    `allow_embedder_mismatch=True` (CLI: `--allow-embedder-mismatch`) for
+    the rare case you deliberately want to override it (e.g. testing).
+    """
 
 
 @dataclass
@@ -74,6 +93,7 @@ def predict_pretrained(
     intent_text: str,
     embedder: str = "real",
     output_html: Optional[str] = None,
+    allow_embedder_mismatch: bool = False,
 ) -> dict:
     """Ingest + embed ANY repo, score it against an already-trained
     checkpoint, and render the result.
@@ -87,24 +107,49 @@ def predict_pretrained(
             different repo doesn't clobber another repo's ingested graph.
         checkpoint_dir: directory containing `rgcn_state.pt` +
             `prediction_head_state.pt` from a previous `train` run, e.g.
-            `data/real_repo/checkpoints_mined`.
+            `data/real_repo/checkpoints_mined`. Also doubles as this
+            checkpoint's registry `model_id`, if it was registered - see
+            `src.pipeline.registry`.
         intent_text: the natural-language intent to score every node
             against.
         embedder: "hash" or "real" - MUST match whatever embedder
             produced `checkpoint_dir`'s training data (see module
-            docstring). Defaults to "real".
+            docstring). Defaults to "real". Checked against the registry
+            (if `checkpoint_dir` was registered) before anything else
+            runs - see `allow_embedder_mismatch`.
         output_html: where to write the rendered map. Defaults to
             `<data_root>/cartography_map.html`.
+        allow_embedder_mismatch: if `False` (the default), raises
+            `EmbedderMismatchError` when `checkpoint_dir` is registered
+            and its recorded `embedder` disagrees with `embedder`. An
+            unregistered `checkpoint_dir` (no `model.json` present) is
+            never blocked by this check - there's nothing recorded to
+            compare against, so the pre-registry behavior (trust the
+            caller) applies unchanged.
 
     Returns:
         {"predictions": [(node_id, score), ...], "output_html": str}
 
     Raises:
+        EmbedderMismatchError: see `allow_embedder_mismatch` above.
         FileNotFoundError: if `checkpoint_dir` doesn't contain a valid
             checkpoint (surfaced directly from `torch.load()` inside
             `load_checkpoint()` - not caught/reworded here, so the
             original path shows up in the traceback).
     """
+    if not allow_embedder_mismatch:
+        registered = ModelRegistry().get(checkpoint_dir)
+        if registered is not None and registered.get("embedder") not in (None, embedder):
+            raise EmbedderMismatchError(
+                f"checkpoint_dir {checkpoint_dir!r} was registered as trained with "
+                f"embedder={registered['embedder']!r}, but embedder={embedder!r} was "
+                "requested. IntentProjectionHead's learned weights live in that "
+                "specific encoder's vector space - scoring with a different embedder "
+                "will not raise on its own, it will just silently produce meaningless "
+                "relevance scores. Pass allow_embedder_mismatch=True (CLI: "
+                "--allow-embedder-mismatch) if you deliberately intend this."
+            )
+
     real_repo_pipeline.ingest(source_dir=source_dir, data_root=data_root)
     embedder_obj = None if embedder == "real" else HashEmbedder()
     real_repo_pipeline.embed(data_root=data_root, repo_root=source_dir, embedder=embedder_obj)
