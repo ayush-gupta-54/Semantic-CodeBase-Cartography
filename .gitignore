@@ -43,3 +43,10 @@ model.json
 # Phase 15 predict scratch directories - one per --predict run, entirely
 # regenerable, not tied to any specific repo you'll want to keep around.
 data/predict_*/
+
+# Phase 15, Sub-phase 3 - API scratch directories: uploaded repos
+# (extracted, then ingested/embedded/trained against), one per request.
+# Entirely regenerable, tied to a specific upload, never meant to persist.
+data/api_uploads/
+data/api_train_*/
+data/api_analyze_*/

@@ -18,7 +18,7 @@
 | 12. Commit mining + visualization | ✅ Complete                                                  |
 | 13. Mined-data training & real-embedder revalidation | ✅ Complete                                 |
 | 14. DAG-orchestrated pipeline     | ✅ Complete - verified end-to-end on real hardware, 2 bugs found & patched, see "Phase 14" |
-| 15. Web GUI for training & blast-radius prediction | 🚧 In progress - Sub-phase 1 (`predict_pretrained()`) complete & verified, see "Phase 15" |
+| 15. Web GUI for training & blast-radius prediction | 🚧 In progress - Sub-phases 0-3 complete & verified on real hardware; see "Phase 15" |
 
 Pipeline so far:
 
@@ -1758,12 +1758,12 @@ Phases, in dependency order:
 | 0 | Apply the Phase 14 patches above (now 3 bugs/fixes) | - | ✅ Complete, verified on real hardware |
 | 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 | ✅ Complete, verified on real hardware |
 | 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | ✅ Complete, verified on real hardware |
-| 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | 🗓️ Planned |
+| 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | ✅ Complete, verified on real hardware |
 | 4 | Minimal GUI: train page (upload+hyperparams) + analyze page (model dropdown+intent box), reusing Phase 12's pyvis HTML output | 3 | 🗓️ Planned |
 | 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
 | 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
 | 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
-| 8 (only if exposed beyond localhost) | Auth, upload limits, zip-slip-safe extraction, scratch-dir cleanup, checkpoint storage limits | 3+ | 🗓️ Planned |
+| 8 (only if exposed beyond localhost) | Auth, upload limits, scratch-dir cleanup, checkpoint storage limits (zip-slip-safe extraction landed early, in Sub-phase 3 - every upload needed it, not just a future public deployment) | 3+ | 🗓️ Planned |
 
 ### Sub-phase 1 results (`src/pipeline/predict.py`)
 
@@ -1863,6 +1863,101 @@ narrow-domain (retry/resilience) repo. It will pick up
 retry/timeout/backoff-flavored associations reasonably; broad
 generalization to unrelated codebases is unproven without Sub-phase 7.
 
+### Sub-phase 3 results (`src/api/`, `run_api.py`)
+
+Four endpoints, all thin composition over Sub-phases 1-2's existing
+code - no ingestion/embedding/training/scoring logic was reimplemented:
+
+- `POST /api/train` calls `build_nodes()`/`run_pipeline(target_stage=
+  "train")` on an uploaded repo - the exact same DAG machinery
+  `main_pipeline.py --stage train` uses, registration included, since
+  that already happens inside `train`'s own `run_fn` (Sub-phase 2). This
+  endpoint doesn't duplicate that logic; it triggers it and reports back
+  the registered model's record.
+- `GET /api/models` wraps `ModelRegistry().list()` directly.
+- `POST /api/analyze` runs ingest+embed only (no mining/training) on any
+  uploaded repo, exactly `predict_pretrained()`'s first half - then
+  stashes the resulting `GraphDataset` in a new in-memory
+  `src.api.sessions.SessionStore`, keyed by a `session_id`, instead of
+  discarding it.
+- `POST /api/analyze/{session_id}/intent` scores that SAME cached graph
+  against a chosen model - no re-ingest, no re-embed. This only works
+  because `src.pipeline.predict.py` was split in this sub-phase: a new
+  `score_against_checkpoint(graph, checkpoint_dir, intent_text,
+  embedder)` does just the model-construction/checkpoint-load/scoring
+  part, and `predict_pretrained()` is now a thin composition of
+  ingest+embed+`score_against_checkpoint()`+render rather than a
+  separate implementation - the CLI path and the API path share one
+  scoring implementation, they can't drift apart. The embedder-mismatch
+  check (`_check_embedder_mismatch()`, also pulled out of
+  `predict_pretrained()`) is checked against `session.embedder` - whatever
+  embedder actually built that session's graph at `/api/analyze` time,
+  never a value the intent request itself can override, since the
+  graph's embeddings are already fixed by then.
+
+**New, genuine security surface this sub-phase introduces: zip uploads
+from an untrusted source.** Every prior phase's `source_dir` was a path
+the person running the CLI already controlled; an uploaded zip's
+contents are attacker-controlled strings. `src/api/zip_utils.py`'s
+`safe_extract_zip()` validates every archive member's resolved
+destination stays inside the target directory before writing anything
+(rejecting the whole archive on the first violation - no partial
+extraction of "the safe half"), plus caps total entry count and
+decompressed size as a basic zip-bomb guard. **Verified directly against
+real crafted attack payloads in this sandbox** (not just read/reasoned
+about): a relative `../../../../tmp/PWNED.txt` traversal, an absolute
+`/tmp/PWNED.txt` path, and an oversized entry count were each
+constructed as real zip files and confirmed rejected with `UnsafeZipError`
+and zero bytes written anywhere outside the destination directory; a
+normal, legitimate zip was confirmed to extract correctly. `SessionStore`
+(pure Python, no torch dependency either) was verified the same way -
+create/get round-trip, unknown ID returns `None`.
+
+**Explicitly synchronous, not silently made async:** every handler is
+defined with `def`, not `async def` - FastAPI/Starlette dispatches a
+sync handler to its own thread-pool worker thread, so a `/api/train`
+request genuinely blocks for the full ingest-embed-mine-train duration
+(which can be minutes) from the caller's perspective, exactly as the
+Sub-phase 3 brief specified. Turning this into a background-job-plus-
+polling pattern is explicitly Sub-phase 5's job, not something smuggled
+in early.
+
+**Verified on real hardware — updating what was initially an honest "not
+yet run" status above.** All of the following passed on the actual
+target machine, not just in this sandbox: `pytest tests/test_predict.py`
+(6/6, confirming the `predict.py` split didn't break anything),
+`pytest tests/test_registry.py` (13/13, unaffected as expected),
+`pytest tests/test_api.py` (8/8 - health check, model listing, the
+zip-slip-rejection test against a real crafted malicious upload through
+the actual HTTP layer, the full analyze→intent session flow, 404 for an
+unknown session, 409 for a real embedder mismatch, the bypass flag, and
+an unregistered checkpoint passing through unblocked), and the one
+`real_repo`-marked heavy test (`test_train_end_to_end_against_uploaded_
+tenacity`, 1/1) - a genuine zip upload of the vendored tenacity repo,
+extracted, mined via its release notes, and trained through the actual
+`/api/train` endpoint end to end. Full suite: **216 passed, 12
+deselected** (up from 208/11 - exactly the 8 new default-run API tests
+plus 1 newly-deselected `real_repo` test, arithmetic checks out). A live
+`python run_api.py` + `curl http://127.0.0.1:8000/api/health` round-trip
+confirmed the server actually starts and serves requests, not just that
+tests pass in isolation.
+
+### Files created/changed
+
+- `src/api/__init__.py`, `src/api/app.py`, `src/api/sessions.py`,
+  `src/api/zip_utils.py` (new)
+- `run_api.py` (new) - `python run_api.py` or
+  `uvicorn src.api.app:app --reload`
+- `tests/test_api.py` (new)
+- `src/pipeline/predict.py` - split into `_check_embedder_mismatch()` +
+  `score_against_checkpoint()` + `predict_pretrained()` (the last now a
+  thin composition of the first two plus ingest/embed/render); public
+  behavior and all existing tests unchanged
+- `requirements.txt` - added `fastapi`, `uvicorn`, `python-multipart`
+- `.gitignore` - added `data/api_uploads/`, `data/api_train_*/`,
+  `data/api_analyze_*/` (same reasoning as `data/predict_*/` from
+  Sub-phase 1 - regenerable, per-request, never meant to persist)
+
 ## Project completion status
 
 All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased
@@ -1888,11 +1983,12 @@ real, mined supervision from `tenacity`'s own release-note history:
     Two bugs found by that real run were patched - see "Phase 14" for
     the write-up and regression tests.
 15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
-    phase 0 (Phase 14 bugfixes), Sub-phase 1 (`predict_pretrained()`), and
-    Sub-phase 2 (model registry, embedder-mismatch hard refusal,
-    automatic held-out MRR) all complete and verified on real hardware
-    (208/208 full suite, 0 skipped); Sub-phases 3-8 planned, see
-    "Phase 15"
+    phases 0-3 all complete and verified on real hardware: Phase 14
+    bugfixes, `predict_pretrained()`, the model registry (embedder-
+    mismatch hard refusal, automatic held-out MRR), and the FastAPI
+    backend (`/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/
+    {id}/intent`, zip-slip-safe uploads) - full suite 216/216 passed, 12
+    deselected. Sub-phases 4-8 planned, see "Phase 15".
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in

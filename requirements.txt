@@ -12,3 +12,8 @@ pyvis
 # passing in pure `torch` (already listed above) is simpler and avoids a
 # version-pinning risk against whatever torch build is installed. See
 # README.md, "Phase 6 design decisions", for the full trade-off writeup.
+
+# Phase 15, Sub-phase 3 - FastAPI backend
+fastapi
+uvicorn
+python-multipart

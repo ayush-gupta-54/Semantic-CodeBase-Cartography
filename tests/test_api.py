@@ -1,0 +1,246 @@
+"""Phase 15, Sub-phase 3 tests for `src.api.app`.
+
+Uses FastAPI's `TestClient` (real HTTP request/response cycle through
+the actual app, not calling the handler functions directly) - this is
+the only way to genuinely exercise the file-upload/multipart-form
+plumbing, not just the pipeline logic underneath it, which
+`tests/test_pipeline.py` and `tests/test_predict.py` already cover.
+
+Gated behind BOTH `torch` (the underlying pipeline needs it) and
+`fastapi` (obviously) - same pattern this project already uses for every
+other heavy/optional dependency, so a `pytest tests/` run in an
+environment missing either skips this file cleanly instead of failing
+collection.
+"""
+import io
+import os
+import zipfile
+
+import pytest
+
+torch = pytest.importorskip("torch", reason="the underlying pipeline builds RGCNModel/IntentProjectionHead")
+fastapi = pytest.importorskip("fastapi", reason="src.api.app requires fastapi + python-multipart")
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from src.api.app import app  # noqa: E402
+from src.api.zip_utils import UnsafeZipError  # noqa: E402
+from src.evaluation.hash_embedder import HashEmbedder  # noqa: E402
+from src.gnn.graph_dataset import load_graph_dataset  # noqa: E402
+from src.gnn.rgcn import RGCNModel  # noqa: E402
+from src.intent.prediction_head import IntentProjectionHead  # noqa: E402
+from src.pipeline.registry import ModelRegistry  # noqa: E402
+from src.real_repo import pipeline as real_repo_pipeline  # noqa: E402
+from src.training.checkpoint import save_checkpoint  # noqa: E402
+
+client = TestClient(app)
+
+
+def _zip_directory(source_dir: str) -> bytes:
+    """Zips `source_dir`'s contents (relative paths, no leading source_dir
+    prefix - matching how a person zipping their own project folder would
+    produce it) into an in-memory buffer, for use as an upload payload."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        for dirpath, _dirnames, filenames in os.walk(source_dir):
+            for filename in filenames:
+                full_path = os.path.join(dirpath, filename)
+                arcname = os.path.relpath(full_path, source_dir)
+                zf.write(full_path, arcname)
+    buffer.seek(0)
+    return buffer.read()
+
+
+def _make_registered_checkpoint(tmp_path, embedder_label: str) -> str:
+    """Same pattern as test_predict.py's _build_and_register_checkpoint -
+    a small, architecturally-real, registered checkpoint (sample_repo-
+    sized) to score against."""
+    data_root = str(tmp_path / "train_side")
+    real_repo_pipeline.ingest(source_dir="sample_repo", data_root=data_root)
+    real_repo_pipeline.embed(data_root=data_root, repo_root="sample_repo", embedder=HashEmbedder())
+
+    paths = real_repo_pipeline._paths(data_root)  # noqa: SLF001
+    graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
+    rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
+    prediction_head = IntentProjectionHead(intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features)
+    checkpoint_dir = str(tmp_path / "checkpoints")
+    save_checkpoint(rgcn_model, prediction_head, checkpoint_dir)
+
+    ModelRegistry().register(
+        checkpoint_dir, source_repo="sample_repo", embedder=embedder_label,
+        epochs=1, seed=1, lr=1e-3, mined_pair_count=1,
+    )
+    return checkpoint_dir
+
+
+def test_health():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok"}
+
+
+def test_list_models_returns_a_list():
+    response = client.get("/api/models")
+    assert response.status_code == 200
+    assert isinstance(response.json(), list)
+
+
+def test_analyze_rejects_a_zip_slip_upload():
+    """The API layer, not just safe_extract_zip() in isolation - confirms
+    a malicious upload surfaces as a clean 400, not a crash or (worse) a
+    silent partial extraction."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        zf.writestr("../../../../tmp/PWNED_via_api.txt", "pwned")
+    buffer.seek(0)
+
+    response = client.post(
+        "/api/analyze",
+        files={"repo": ("evil.zip", buffer, "application/zip")},
+        data={"embedder": "hash"},
+    )
+    assert response.status_code == 400
+    assert not os.path.exists("/tmp/PWNED_via_api.txt")
+
+
+def test_analyze_then_intent_end_to_end(tmp_path):
+    """The core Sub-phase 3 claim: /api/analyze loads a graph once,
+    /api/analyze/{id}/intent scores it WITHOUT re-ingesting - verified by
+    checking the returned predictions cover exactly sample_repo's known
+    8 nodes, the same assertion style test_predict.py uses for the
+    non-API predict_pretrained() path.
+    """
+    checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="hash")
+
+    zip_bytes = _zip_directory("sample_repo")
+    analyze_response = client.post(
+        "/api/analyze",
+        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash"},
+    )
+    assert analyze_response.status_code == 200
+    body = analyze_response.json()
+    assert "session_id" in body
+    assert len(body["graph"]["nodes"]) == 8  # sample_repo's known node count
+    analyzed_node_ids = {n["id"] for n in body["graph"]["nodes"]}
+
+    intent_response = client.post(
+        f"/api/analyze/{body['session_id']}/intent",
+        json={"model_id": checkpoint_dir, "intent_text": "Refactor authentication flow"},
+    )
+    assert intent_response.status_code == 200
+    predictions = intent_response.json()["predictions"]
+    assert len(predictions) == 8
+    predicted_ids = {p["node_id"] for p in predictions}
+    assert predicted_ids == analyzed_node_ids  # every node /api/analyze returned got scored - no subset, no extras
+
+
+def test_intent_unknown_session_returns_404(tmp_path):
+    checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="hash")
+    response = client.post(
+        "/api/analyze/not-a-real-session-id/intent",
+        json={"model_id": checkpoint_dir, "intent_text": "anything"},
+    )
+    assert response.status_code == 404
+
+
+def test_intent_embedder_mismatch_returns_409(tmp_path):
+    """A checkpoint registered as embedder="real" scored against a
+    session analyzed with embedder="hash" must refuse (409), not
+    silently return meaningless scores - the same constraint
+    test_predict.py's non-API test enforces, now through the HTTP layer."""
+    checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="real")
+
+    zip_bytes = _zip_directory("sample_repo")
+    analyze_response = client.post(
+        "/api/analyze",
+        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash"},
+    )
+    session_id = analyze_response.json()["session_id"]
+
+    response = client.post(
+        f"/api/analyze/{session_id}/intent",
+        json={"model_id": checkpoint_dir, "intent_text": "anything"},
+    )
+    assert response.status_code == 409
+
+
+def test_intent_allow_embedder_mismatch_bypasses_the_refusal(tmp_path):
+    checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="real")
+
+    zip_bytes = _zip_directory("sample_repo")
+    analyze_response = client.post(
+        "/api/analyze",
+        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash"},
+    )
+    session_id = analyze_response.json()["session_id"]
+
+    response = client.post(
+        f"/api/analyze/{session_id}/intent",
+        json={"model_id": checkpoint_dir, "intent_text": "anything", "allow_embedder_mismatch": True},
+    )
+    assert response.status_code == 200
+    assert response.json()["predictions"]
+
+
+def test_intent_unregistered_checkpoint_is_never_blocked(tmp_path):
+    """A raw checkpoint_dir with no model.json (never registered) must
+    still work as model_id - same backward-compat guarantee
+    predict_pretrained() has."""
+    data_root = str(tmp_path / "train_side")
+    real_repo_pipeline.ingest(source_dir="sample_repo", data_root=data_root)
+    real_repo_pipeline.embed(data_root=data_root, repo_root="sample_repo", embedder=HashEmbedder())
+    paths = real_repo_pipeline._paths(data_root)  # noqa: SLF001
+    graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
+    rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
+    prediction_head = IntentProjectionHead(intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features)
+    checkpoint_dir = str(tmp_path / "unregistered_checkpoints")
+    save_checkpoint(rgcn_model, prediction_head, checkpoint_dir)  # note: no registry.register() call
+
+    zip_bytes = _zip_directory("sample_repo")
+    analyze_response = client.post(
+        "/api/analyze",
+        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash"},
+    )
+    session_id = analyze_response.json()["session_id"]
+
+    response = client.post(
+        f"/api/analyze/{session_id}/intent",
+        json={"model_id": checkpoint_dir, "intent_text": "anything"},
+    )
+    assert response.status_code == 200
+
+
+@pytest.mark.real_repo
+def test_train_end_to_end_against_uploaded_tenacity():
+    """The one genuinely heavy test here: a real zip upload -> extract ->
+    ingest -> embed -> mine -> train, through the actual HTTP endpoint,
+    against the vendored tenacity repo (has releasenotes/ for mining to
+    find, no .git needed - see README's Phase 12 section). Kept fast with
+    a small max_nodes and few epochs; still a real training run, not a
+    mock. Marked `real_repo`, NOT run by default (see pytest.ini's
+    `addopts = -m "not model and not real_repo"`) - same convention every
+    other tenacity-scale integration test in this project already uses;
+    run explicitly with `pytest -m real_repo` or `pytest tests/test_api.py -m real_repo`.
+    """
+    zip_bytes = _zip_directory("real_repo/source/tenacity")
+    response = client.post(
+        "/api/train",
+        files={"repo": ("tenacity.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash", "epochs": "3", "max_nodes": "10", "test_fraction": "0.3"},
+    )
+    assert response.status_code == 200
+    record = response.json()
+    assert record["source_repo"].startswith("api-upload:")
+    assert record["embedder"] == "hash"
+    assert record["mined_pair_count"] > 0
+
+    # The registered model should now be immediately usable for scoring -
+    # confirms /api/train's registration and /api/models's lookup agree
+    # on the same model_id.
+    models_response = client.get("/api/models")
+    model_ids = [m.get("model_id") for m in models_response.json() if "model_id" in m]
+    assert record["model_id"] in model_ids

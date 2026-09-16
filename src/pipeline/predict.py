@@ -27,6 +27,16 @@ mismatched embedder won't raise an error, it will just silently produce
 meaningless scores. `embedder="real"` is the default for exactly this
 reason: it's the only choice that has a chance of generalizing to a repo
 the checkpoint never saw (see README's Phase 15 section for why).
+
+**Phase 15, Sub-phase 3 note:** `predict_pretrained()` is a one-shot
+convenience (ingest+embed+score+render) that isn't reusable if a caller
+already has a loaded graph and just wants to try a second intent against
+it - re-ingesting/re-embedding for every intent query would be wasteful.
+`score_against_checkpoint()` below is the pulled-out piece that makes
+that split possible: it takes an already-loaded graph and does only the
+model-construction/checkpoint-load/scoring part. `predict_pretrained()`
+is now a thin composition of ingest+embed+`score_against_checkpoint()`+
+render, not a separate implementation - the two never drift apart.
 """
 from __future__ import annotations
 
@@ -86,6 +96,72 @@ def _paths(data_root: str) -> dict:
     return real_repo_pipeline._paths(data_root)  # noqa: SLF001 - shared internal helper, same pattern as nodes.py
 
 
+def _check_embedder_mismatch(checkpoint_dir: str, embedder: str, allow_embedder_mismatch: bool) -> None:
+    """Raises `EmbedderMismatchError` if `checkpoint_dir` is registered
+    and its recorded embedder disagrees with `embedder` - see that
+    exception's own docstring for why this is a hard refusal by default.
+    A no-op if `allow_embedder_mismatch` is True or `checkpoint_dir` was
+    never registered (nothing recorded to compare against).
+
+    Factored out from `predict_pretrained()` so `score_against_checkpoint()`
+    below and Sub-phase 3's API layer can both call it explicitly at
+    their own entry point, rather than either duplicating the check or
+    silently inheriting it from a function that also does unrelated work
+    (ingest/embed). "Should this operation even be attempted" is a
+    caller-level policy decision, not something the scoring logic itself
+    should own.
+    """
+    if allow_embedder_mismatch:
+        return
+    registered = ModelRegistry().get(checkpoint_dir)
+    if registered is not None and registered.get("embedder") not in (None, embedder):
+        raise EmbedderMismatchError(
+            f"checkpoint_dir {checkpoint_dir!r} was registered as trained with "
+            f"embedder={registered['embedder']!r}, but embedder={embedder!r} was "
+            "requested. IntentProjectionHead's learned weights live in that "
+            "specific encoder's vector space - scoring with a different embedder "
+            "will not raise on its own, it will just silently produce meaningless "
+            "relevance scores. Pass allow_embedder_mismatch=True (CLI: "
+            "--allow-embedder-mismatch) if you deliberately intend this."
+        )
+
+
+def score_against_checkpoint(graph, checkpoint_dir: str, intent_text: str, embedder: str) -> list:
+    """Score an already-ingested-and-embedded `graph` (e.g. from
+    `load_graph_dataset()`) against `checkpoint_dir`, with no disk I/O of
+    its own for ingestion/embedding.
+
+    This is the piece `predict_pretrained()` and Sub-phase 3's
+    `POST /api/analyze/{session_id}/intent` both need - factored out so a
+    second intent query against an already-loaded graph doesn't have to
+    re-ingest/re-embed anything, and so the two callers share one
+    implementation of "build a model shell, load a checkpoint into it,
+    score" instead of drifting apart.
+
+    Does NOT check for an embedder mismatch itself - call
+    `_check_embedder_mismatch()` first if that's wanted (both
+    `predict_pretrained()` and the API layer do). Kept separate on
+    purpose: a pure scoring function shouldn't also own the "is this
+    operation allowed" policy decision.
+
+    Returns: `[(node_id, score), ...]`, as `predict_with_trained_trainer()`
+    returns it.
+
+    Raises:
+        FileNotFoundError: if `checkpoint_dir` doesn't contain a valid
+            checkpoint (from `torch.load()` inside `load_checkpoint()`).
+    """
+    rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
+    prediction_head = IntentProjectionHead(intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features)
+    load_checkpoint(rgcn_model, prediction_head, checkpoint_dir)
+
+    intent_encoder = IntentEncoder() if embedder == "real" else IntentEncoder(embedder=HashEmbedder())
+    bundle = InferenceBundle(
+        graph=graph, rgcn_model=rgcn_model, prediction_head=prediction_head, intent_encoder=intent_encoder
+    )
+    return predict_with_trained_trainer(bundle, intent_text)
+
+
 def predict_pretrained(
     source_dir: str,
     data_root: str,
@@ -131,24 +207,16 @@ def predict_pretrained(
         {"predictions": [(node_id, score), ...], "output_html": str}
 
     Raises:
-        EmbedderMismatchError: see `allow_embedder_mismatch` above.
+        EmbedderMismatchError: see `allow_embedder_mismatch` above. Raised
+            BEFORE ingest/embed run (fail fast on an operation that's
+            already known to be pointless), same order as before this
+            function was split into `score_against_checkpoint()`.
         FileNotFoundError: if `checkpoint_dir` doesn't contain a valid
             checkpoint (surfaced directly from `torch.load()` inside
             `load_checkpoint()` - not caught/reworded here, so the
             original path shows up in the traceback).
     """
-    if not allow_embedder_mismatch:
-        registered = ModelRegistry().get(checkpoint_dir)
-        if registered is not None and registered.get("embedder") not in (None, embedder):
-            raise EmbedderMismatchError(
-                f"checkpoint_dir {checkpoint_dir!r} was registered as trained with "
-                f"embedder={registered['embedder']!r}, but embedder={embedder!r} was "
-                "requested. IntentProjectionHead's learned weights live in that "
-                "specific encoder's vector space - scoring with a different embedder "
-                "will not raise on its own, it will just silently produce meaningless "
-                "relevance scores. Pass allow_embedder_mismatch=True (CLI: "
-                "--allow-embedder-mismatch) if you deliberately intend this."
-            )
+    _check_embedder_mismatch(checkpoint_dir, embedder, allow_embedder_mismatch)
 
     real_repo_pipeline.ingest(source_dir=source_dir, data_root=data_root)
     embedder_obj = None if embedder == "real" else HashEmbedder()
@@ -157,21 +225,7 @@ def predict_pretrained(
     paths = _paths(data_root)
     graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
 
-    # Same construction as nodes.py's TrainNode - architecture must match
-    # exactly what checkpoint_dir was trained with, or load_checkpoint()'s
-    # load_state_dict() call raises a shape-mismatch error.
-    rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
-    prediction_head = IntentProjectionHead(
-        intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features
-    )
-    load_checkpoint(rgcn_model, prediction_head, checkpoint_dir)
-
-    intent_encoder = IntentEncoder() if embedder == "real" else IntentEncoder(embedder=HashEmbedder())
-    bundle = InferenceBundle(
-        graph=graph, rgcn_model=rgcn_model, prediction_head=prediction_head, intent_encoder=intent_encoder
-    )
-
-    predictions = predict_with_trained_trainer(bundle, intent_text)
+    predictions = score_against_checkpoint(graph, checkpoint_dir, intent_text, embedder)
 
     output_html = output_html or os.path.join(data_root, "cartography_map.html")
     render_cartography_map(_graph_data(paths["graph_dir"]), predictions, output_html, title=intent_text)
