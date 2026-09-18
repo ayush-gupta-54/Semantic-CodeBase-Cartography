@@ -1759,7 +1759,7 @@ Phases, in dependency order:
 | 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 | ✅ Complete, verified on real hardware |
 | 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | ✅ Complete, verified on real hardware |
 | 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | ✅ Complete, verified on real hardware |
-| 4 | Minimal GUI: train page (upload+hyperparams) + analyze page (model dropdown+intent box), reusing Phase 12's pyvis HTML output | 3 | 🗓️ Planned |
+| 4 | Minimal GUI: full Node.js frontend project (Vite+React+TS), train page + analyze page, client-side graph rendering from JSON (not Phase 12's pyvis HTML - see write-up) | 3 | ✅ Complete - backend & build verified on real hardware; browser rendering not yet confirmed (see write-up) |
 | 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
 | 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
 | 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
@@ -1958,6 +1958,127 @@ tests pass in isolation.
   `data/api_analyze_*/` (same reasoning as `data/predict_*/` from
   Sub-phase 1 - regenerable, per-request, never meant to persist)
 
+### Sub-phase 4 results (`frontend/`)
+
+**Interpretation confirmed before building anything**: frontend-only.
+`src/api/app.py` stays the backend exactly as Sub-phase 3 built and
+verified it, with one small, necessary addition (CORS, below) - nothing
+about this sub-phase touches ingestion/embedding/training/registry logic.
+
+**Node stack: Vite + React + TypeScript**, decided against Next.js -
+two form-driven pages talking to an already-separate HTTP API have no
+use for server rendering or file-based routing, which is Next's entire
+value proposition; adding it here would be pure overhead. Vite over
+CRA (unmaintained) or hand-rolled bundling for near-zero-config fast
+HMR. React over Vue was a weak preference, resolved by the
+graph-library ecosystem being React-first (see below) - Vue would have
+worked fine otherwise. TypeScript because the API contract (four
+endpoints, specific shapes) is already fully documented above; mirroring
+it once into `frontend/src/api/types.ts` buys compile-time errors
+everywhere those shapes get used instead of runtime surprises.
+
+**The pyvis-HTML question, decided: render from JSON client-side (option
+b), not reuse Phase 12's static HTML (option a).** The deciding argument
+wasn't just the UX case (in-place recoloring on a new intent vs. a full
+reload) - it's that Sub-phase 6 above is explicitly scoped as "real
+interactive graph frontend." Building an iframe-embedded pyvis page now
+would mean throwing it away and rebuilding properly two sub-phases later;
+building the JSON-driven version once here means Sub-phase 6 extends
+existing work (click-through node details, relation-type filtering,
+saved views) instead of replacing it.
+`frontend/src/components/GraphView.tsx` uses `react-force-graph-2d`,
+reads `/api/analyze`'s `graph` field and `/intent`'s `predictions` list
+directly (both already shaped for this - no backend reshaping needed,
+confirmed by reading `_graph_data()` directly), and recolors nodes
+white->yellow->orange->red by relevance score - the same heatmap
+language Phase 12's pyvis map already established, not a new color
+convention.
+
+**Verified before committing to the library, not assumed**: `d3-force`
+(the actual physics engine `react-force-graph-2d` wraps, no DOM
+required) was run directly against tenacity's real 354-node/838-edge
+graph in plain Node - 300 simulation ticks completed in 402ms, all node
+positions finite (no NaN/blowup). This is the computational core, not
+the React wrapper or canvas rendering itself - that still needs a real
+browser to confirm, see "What's verified vs. not" below.
+
+**CORS**: `CORSMiddleware` added to `src/api/app.py`, allowed origins
+from `CORS_ALLOWED_ORIGINS` (comma-separated env var, defaulting to
+Vite's own default dev port, `http://localhost:5173`) rather than
+hardcoded - survives a different dev port or a future non-Vite frontend
+without a code change. Verified for real against a live `uvicorn`
+process: an `OPTIONS` preflight from `http://localhost:5173` returns
+`200` with `access-control-allow-origin: http://localhost:5173`; the
+same preflight from an arbitrary unlisted origin returns `400` with no
+`access-control-allow-origin` header.
+
+**Upload UX**: `frontend/src/api/client.ts`'s `trainModel()`/
+`analyzeRepo()` build a `FormData` with the exact snake_case field names
+`src/api/app.py`'s `Form(...)` parameters expect (`repo`, `embedder`,
+`epochs`, etc.) - deliberately never setting a `Content-Type` header
+themselves, since the browser must compute the multipart boundary itself
+from the `FormData` body; doing it manually is a common mistake that
+silently breaks the upload.
+
+**Error surfacing**: one shared `apiFetch()`/`uploadFormData()` path in
+`client.ts` reads every non-2xx response's FastAPI-standard
+`{"detail": "..."}` body and throws it as `ApiError.message` - both
+pages catch `ApiError` and render `.message` verbatim, so a 409
+embedder-mismatch or 400 bad-upload/unmineable-repo response shows the
+backend's actual explanation, not a generic failure string. Sub-phase
+2's `allow_embedder_mismatch` escape hatch is a visible checkbox on the
+analyze page, not a hidden default.
+
+**Synchronous wait UX**: a disabled submit button plus explicit
+loading text per page (train's: "this can take several minutes") - no
+polling, per Sub-phase 5 above still owning that.
+
+**Location and ignore files**: `frontend/` as a new top-level directory,
+sibling to `src/`/`tests/`/`real_repo/`. `.gitignore` gained
+`frontend/node_modules/`, `frontend/dist/` (Vite's build output), and
+`frontend/.env.local` (Vite's own local-override convention) -
+`frontend/package-lock.json` is deliberately NOT ignored (commit it):
+small, human-diffable text that only changes when a dependency actually
+changes, unlike the binary checkpoints that caused this project's
+earlier merge-conflict problem. No new `.gitattributes` rule was
+needed - the existing repo-wide `* text=auto eol=lf` already normalizes
+any new frontend source file automatically.
+
+**What's actually verified here vs. what needs your browser** - stated
+plainly, not glossed over:
+- Verified for real, in this sandbox: `npm run build` compiles
+  TypeScript and bundles cleanly (zero errors); the Vite dev server
+  starts on `:5173` and serves `index.html` + `/src/main.tsx` (curled
+  directly, HTTP 200 on both); the CORS preflight behavior above; the
+  `d3-force` layout-engine timing/stability test above; the full
+  existing Python suite still passes unmodified (**216 passed, 12
+  deselected** - unchanged count from before this sub-phase, since
+  nothing here touched backend logic beyond the one CORS addition) with
+  every `sample_repo`/`tenacity` checksum unchanged.
+- **Not verified here, needs your local browser**: that the app actually
+  renders correctly, that the two forms are usable, that
+  `react-force-graph-2d`'s canvas rendering (as opposed to the physics
+  engine alone) handles tenacity's graph at a readable frame rate, and
+  that a real browser's CORS enforcement matches what `curl`'s preflight
+  simulation showed. Run `cd frontend && npm install && npm run dev`,
+  and separately `uvicorn src.api.app:app --reload` for the backend, to
+  see it for yourself - nothing above should be taken as "the UI works"
+  until that's actually happened.
+
+### Files created/modified (Sub-phase 4)
+
+- `frontend/` (new) - `package.json`, `package-lock.json`,
+  `vite.config.ts`, `tsconfig*.json`, `index.html`, `.env.example`
+  (committed) / `.env.local` (gitignored)
+- `frontend/src/api/types.ts`, `client.ts` - typed API client mirroring
+  this README's documented endpoint shapes
+- `frontend/src/components/GraphView.tsx` - `react-force-graph-2d`
+  wrapper, JSON-driven rendering (option b above)
+- `frontend/src/pages/TrainPage.tsx`, `AnalyzePage.tsx`
+- `frontend/src/App.tsx`, `App.css`, `main.tsx`, `index.html`
+- `src/api/app.py` - added `CORSMiddleware` (the only backend change)
+- `.gitignore` - added the three frontend-related entries above
+
 ## Project completion status
 
 All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased
@@ -1983,12 +2104,18 @@ real, mined supervision from `tenacity`'s own release-note history:
     Two bugs found by that real run were patched - see "Phase 14" for
     the write-up and regression tests.
 15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
-    phases 0-3 all complete and verified on real hardware: Phase 14
-    bugfixes, `predict_pretrained()`, the model registry (embedder-
-    mismatch hard refusal, automatic held-out MRR), and the FastAPI
-    backend (`/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/
-    {id}/intent`, zip-slip-safe uploads) - full suite 216/216 passed, 12
-    deselected. Sub-phases 4-8 planned, see "Phase 15".
+    phases 0-4 complete: Phase 14 bugfixes, `predict_pretrained()`, the
+    model registry (embedder-mismatch hard refusal, automatic held-out
+    MRR), the FastAPI backend (`/api/train`, `/api/models`, `/api/analyze`,
+    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), and now a
+    full Vite+React+TypeScript frontend (`frontend/`) with client-side
+    graph rendering (`react-force-graph-2d`, not Phase 12's static pyvis
+    HTML - see "Phase 15" for the reasoning). Sub-phases 0-3 verified on
+    real hardware end-to-end; Sub-phase 4's backend/build/CORS/layout-
+    engine claims are likewise verified on real hardware (full suite
+    216/216 passed, 12 deselected), but its actual browser rendering is
+    NOT yet confirmed - see "Phase 15"'s explicit "what's verified vs.
+    not" note. Sub-phases 5-8 planned.
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in

@@ -55,6 +55,7 @@ import tempfile
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from src.api.sessions import SESSIONS
@@ -76,6 +77,28 @@ app = FastAPI(
     title="Semantic Codebase Cartography API",
     description="Phase 15, Sub-phase 3 - train against an uploaded repo, or "
     "analyze any repo and score it against a trained model's blast-radius predictions.",
+)
+
+# Phase 15, Sub-phase 4: the frontend (frontend/) runs on its own Vite dev
+# server port, not this API's port - a plain browser fetch() from one
+# origin to another is blocked by CORS unless the server explicitly opts
+# in. CORS_ALLOWED_ORIGINS is an env var (not hardcoded) so this survives
+# a different dev port, or a future non-Vite/production frontend, without
+# a code change here - only the default needs to match Vite's own default
+# dev port (5173). A comma-separated list supports serving more than one
+# frontend origin (e.g. a deployed one alongside local dev) without
+# further code changes.
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 API_UPLOAD_ROOT = os.path.join("data", "api_uploads")
