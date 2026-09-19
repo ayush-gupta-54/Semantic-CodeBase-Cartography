@@ -114,14 +114,47 @@ def _paths(data_root: str) -> dict:
     return real_repo_pipeline._paths(data_root)  # noqa: SLF001 - shared internal helper, same pattern as nodes.py/predict.py
 
 
+def _resolve_repo_root(extracted_dir: str) -> str:
+    """If `extracted_dir` contains EXACTLY one entry and that entry is a
+    directory, treat that inner directory as the actual repo root
+    instead. This is the common real-world shape produced by zipping a
+    folder directly - GitHub's own "Download ZIP" button, and most
+    desktop "compress" tools, wrap everything in a single top-level
+    folder (`reponame-branch/...` or just `reponame/...`) rather than
+    putting the repo's files at the archive root.
+
+    Confirmed as a real, previously-undetected bug via an actual user
+    upload, not a hypothetical: zipping `real_repo/source/tenacity/`
+    directly (as most people naturally would - right-click, compress)
+    produces exactly this shape, with `releasenotes/` sitting one level
+    inside a `tenacity/` wrapper. Before this fix, `/api/train` searched
+    for `releasenotes/` at the extraction root itself, found nothing,
+    mined zero pairs, and returned a technically-correct-but-misleading
+    "no mineable history" 400 for a repo that very much has mineable
+    history - it was just one directory level away from where the code
+    was looking.
+
+    Deliberately only descends ONE level, and only when unambiguous
+    (exactly one top-level entry, and it's a directory) - anything else
+    (multiple top-level files/folders, a genuinely flat repo root with
+    no wrapper) is left as-is. Guessing further, or descending when
+    there's more than one entry, risks silently picking the wrong
+    directory for a repo that's actually structured that way on purpose.
+    """
+    entries = os.listdir(extracted_dir)
+    if len(entries) == 1:
+        candidate = os.path.join(extracted_dir, entries[0])
+        if os.path.isdir(candidate):
+            return candidate
+    return extracted_dir
+
+
 def _save_and_extract_upload(repo: UploadFile, prefix: str) -> str:
-    """Save an uploaded zip to a scratch temp file, then safely extract
-    it under `data/api_uploads/<prefix>_<uuid>/`. Returns the extracted
-    directory - the actual repo root to ingest, since a zip's real
-    content usually sits one level under a single top-level folder
-    (`extracted_dir/<repo-name>/...`) rather than at `extracted_dir`
-    itself - callers that need the inner folder should account for that,
-    same as any tool unzipping a GitHub-style archive.
+    """Save an uploaded zip to a scratch temp file, safely extract it
+    under `data/api_uploads/<prefix>_<uuid>/`, and return the actual
+    repo root - auto-descending through a single wrapper folder if the
+    upload has one (see `_resolve_repo_root()`), so callers don't each
+    need to handle this themselves.
     """
     upload_id = uuid.uuid4().hex
     extract_dir = os.path.join(API_UPLOAD_ROOT, f"{prefix}_{upload_id}")
@@ -135,7 +168,7 @@ def _save_and_extract_upload(repo: UploadFile, prefix: str) -> str:
     finally:
         os.remove(tmp_zip_path)
 
-    return extract_dir
+    return _resolve_repo_root(extract_dir)
 
 
 @app.get("/api/health")

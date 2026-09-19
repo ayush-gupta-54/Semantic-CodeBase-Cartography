@@ -54,8 +54,14 @@ export interface AnalyzeResponse {
 }
 
 /** One entry in POST /api/analyze/{session_id}/intent's `predictions`
- * list - one per node in the analyzed graph, unsorted (the frontend sorts
- * for display, since the backend doesn't guarantee an order). */
+ * list - one per node in the analyzed graph. Already sorted descending
+ * by score by the backend (`predict_with_trained_trainer()` in
+ * `src/real_repo/cartography_pipeline.py` returns `sorted(..., reverse=
+ * True)`); `AnalyzePage.tsx` still re-sorts before slicing its own
+ * top-15 display list - harmless (sorting an already-sorted list is a
+ * cheap no-op) and kept defensively rather than relying on this being
+ * true forever, but worth knowing it's not compensating for anything
+ * actually unsorted. */
 export interface Prediction {
   node_id: string;
   score: number;

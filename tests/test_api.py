@@ -37,15 +37,45 @@ client = TestClient(app)
 
 
 def _zip_directory(source_dir: str) -> bytes:
-    """Zips `source_dir`'s contents (relative paths, no leading source_dir
-    prefix - matching how a person zipping their own project folder would
-    produce it) into an in-memory buffer, for use as an upload payload."""
+    """Zips `source_dir`'s contents as relative paths, with NO leading
+    wrapper folder - i.e. the repo's files sit at the archive root.
+
+    NOTE this is actually the less common real-world shape, not the more
+    common one: this docstring previously (incorrectly) claimed it
+    "matches how a person zipping their own project folder would
+    produce it" - a real bug (see `test_train_handles_a_zip_with_a_
+    single_wrapper_folder` below) showed that's backwards. Right-click-
+    and-compress, and GitHub's own "Download ZIP" button, both wrap
+    everything in a single top-level folder - `_zip_directory_with_
+    wrapper()` below is the one that matches real user behavior. This
+    unwrapped variant is kept for tests that want to isolate ingestion/
+    scoring logic from the wrapper-folder question entirely.
+    """
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as zf:
         for dirpath, _dirnames, filenames in os.walk(source_dir):
             for filename in filenames:
                 full_path = os.path.join(dirpath, filename)
                 arcname = os.path.relpath(full_path, source_dir)
+                zf.write(full_path, arcname)
+    buffer.seek(0)
+    return buffer.read()
+
+
+def _zip_directory_with_wrapper(source_dir: str, wrapper_name: str) -> bytes:
+    """Zips `source_dir`'s contents nested one level inside `wrapper_name`
+    - `wrapper_name/<source_dir's actual contents>` - the real-world shape
+    that caused the bug `_resolve_repo_root()` (src/api/app.py) fixes.
+    Confirmed against an actual user-submitted zip of tenacity, not just
+    a hypothesis: `releasenotes/` sat at `<wrapper>/releasenotes/`, one
+    level below where `/api/train` was looking before the fix.
+    """
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as zf:
+        for dirpath, _dirnames, filenames in os.walk(source_dir):
+            for filename in filenames:
+                full_path = os.path.join(dirpath, filename)
+                arcname = os.path.join(wrapper_name, os.path.relpath(full_path, source_dir))
                 zf.write(full_path, arcname)
     buffer.seek(0)
     return buffer.read()
@@ -244,3 +274,66 @@ def test_train_end_to_end_against_uploaded_tenacity():
     models_response = client.get("/api/models")
     model_ids = [m.get("model_id") for m in models_response.json() if "model_id" in m]
     assert record["model_id"] in model_ids
+
+
+def test_resolve_repo_root_descends_through_a_single_wrapper_folder(tmp_path):
+    """Fast, no-HTTP unit test for `_resolve_repo_root()` in isolation -
+    the exact scenario a real user hit: extracting a zip that wraps
+    everything in one top-level folder (`tenacity/releasenotes/...`, not
+    `releasenotes/...`)."""
+    from src.api.app import _resolve_repo_root  # noqa: E402 (imported here, not at module top,
+
+    # so this test's intent - "just testing this one function" - stays obvious at the call site)
+
+    wrapped = tmp_path / "extracted"
+    inner = wrapped / "tenacity"
+    (inner / "releasenotes" / "notes").mkdir(parents=True)
+    (inner / "releasenotes" / "notes" / "example.yaml").write_text("fixes:\n  - a fix\n")
+
+    resolved = _resolve_repo_root(str(wrapped))
+    assert resolved == str(inner)
+    assert os.path.isdir(os.path.join(resolved, "releasenotes", "notes"))
+
+
+def test_resolve_repo_root_leaves_a_flat_extraction_alone(tmp_path):
+    """The other half of the same function: when there's no single
+    wrapper (multiple top-level entries, or the repo genuinely IS the
+    extraction root), nothing should change - descending unconditionally
+    would risk picking the wrong directory for a repo structured that
+    way on purpose."""
+    from src.api.app import _resolve_repo_root  # noqa: E402
+
+    flat = tmp_path / "extracted"
+    (flat / "releasenotes" / "notes").mkdir(parents=True)
+    (flat / "src").mkdir()
+
+    resolved = _resolve_repo_root(str(flat))
+    assert resolved == str(flat)
+
+
+@pytest.mark.real_repo
+def test_train_handles_a_zip_with_a_single_wrapper_folder():
+    """Regression test for a real bug, found via an actual user upload,
+    not invented: zipping `real_repo/source/tenacity/` the way a person
+    naturally would (right-click, compress - or, equivalently, GitHub's
+    own "Download ZIP" button) wraps everything in a single top-level
+    `tenacity/` folder. Before `_resolve_repo_root()` existed,
+    `/api/train` searched for `releasenotes/` at the extraction root
+    itself, found nothing (it was one level deeper), mined zero pairs,
+    and returned a technically-correct-but-misleading 400 for a repo
+    that very much has mineable history.
+
+    Same test as `test_train_end_to_end_against_uploaded_tenacity` above,
+    except via `_zip_directory_with_wrapper()` instead of `_zip_directory()`
+    - the two should behave identically now; before the fix, this one
+    would have failed with a 400 while the other passed.
+    """
+    zip_bytes = _zip_directory_with_wrapper("real_repo/source/tenacity", wrapper_name="tenacity")
+    response = client.post(
+        "/api/train",
+        files={"repo": ("tenacity.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": "hash", "epochs": "3", "max_nodes": "10", "test_fraction": "0.3"},
+    )
+    assert response.status_code == 200, response.json()
+    record = response.json()
+    assert record["mined_pair_count"] > 0

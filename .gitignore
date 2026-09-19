@@ -62,3 +62,6 @@ frontend/dist/
 # Vite's own convention for local-only env overrides (API base URL, etc.)
 # - frontend/.env.example is committed and documents the expected variable.
 frontend/.env.local
+
+# Personal local test fixtures - not project source, not meant to be shared/reviewed
+test-fixtures/

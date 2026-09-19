@@ -1759,7 +1759,7 @@ Phases, in dependency order:
 | 1 | `predict_pretrained()`: ingest+embed+load_checkpoint+score+render on ANY repo, zero training | 0 | ✅ Complete, verified on real hardware |
 | 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | ✅ Complete, verified on real hardware |
 | 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | ✅ Complete, verified on real hardware |
-| 4 | Minimal GUI: full Node.js frontend project (Vite+React+TS), train page + analyze page, client-side graph rendering from JSON (not Phase 12's pyvis HTML - see write-up) | 3 | ✅ Complete - backend & build verified on real hardware; browser rendering not yet confirmed (see write-up) |
+| 4 | Minimal GUI: full Node.js frontend project (Vite+React+TS), train page + analyze page, client-side graph rendering from JSON (not Phase 12's pyvis HTML - see write-up) | 3 | ✅ Complete - verified end to end on real hardware, browser included (see write-up) |
 | 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
 | 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
 | 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
@@ -2044,26 +2044,26 @@ earlier merge-conflict problem. No new `.gitattributes` rule was
 needed - the existing repo-wide `* text=auto eol=lf` already normalizes
 any new frontend source file automatically.
 
-**What's actually verified here vs. what needs your browser** - stated
-plainly, not glossed over:
-- Verified for real, in this sandbox: `npm run build` compiles
-  TypeScript and bundles cleanly (zero errors); the Vite dev server
-  starts on `:5173` and serves `index.html` + `/src/main.tsx` (curled
-  directly, HTTP 200 on both); the CORS preflight behavior above; the
-  `d3-force` layout-engine timing/stability test above; the full
-  existing Python suite still passes unmodified (**216 passed, 12
-  deselected** - unchanged count from before this sub-phase, since
-  nothing here touched backend logic beyond the one CORS addition) with
-  every `sample_repo`/`tenacity` checksum unchanged.
-- **Not verified here, needs your local browser**: that the app actually
-  renders correctly, that the two forms are usable, that
-  `react-force-graph-2d`'s canvas rendering (as opposed to the physics
-  engine alone) handles tenacity's graph at a readable frame rate, and
-  that a real browser's CORS enforcement matches what `curl`'s preflight
-  simulation showed. Run `cd frontend && npm install && npm run dev`,
-  and separately `uvicorn src.api.app:app --reload` for the backend, to
-  see it for yourself - nothing above should be taken as "the UI works"
-  until that's actually happened.
+**What's actually verified here vs. what needed a real browser** -
+stated plainly, and updated below now that it's actually happened:
+- Verified in sandbox: `npm run build` compiles TypeScript and bundles
+  cleanly (zero errors); the Vite dev server starts on `:5173` and
+  serves `index.html` + `/src/main.tsx` (curled directly, HTTP 200 on
+  both); the CORS preflight *simulation*; the `d3-force` layout-engine
+  timing/stability test above; the full existing Python suite still
+  passes unmodified.
+- **Subsequently confirmed on real hardware, in a real browser** (not
+  this sandbox): both pages render and are usable; a genuine browser
+  CORS preflight (`OPTIONS` → `200`, then the real request succeeding)
+  matches what `curl`'s simulation predicted; `react-force-graph-2d`
+  renders and stays responsive against a real uploaded repo; nodes
+  visibly recolor in place on re-scoring without a reload; the
+  embedder-mismatch 409 refusal and its bypass checkbox both fire
+  correctly end to end. That same real session also surfaced one
+  genuine bug neither this sandbox nor the automated test suite had
+  caught - see "Bug found via real browser testing" below - which is
+  exactly the value of this step existing at all, not a mark against
+  the sandbox verification above it.
 
 ### Files created/modified (Sub-phase 4)
 
@@ -2078,6 +2078,58 @@ plainly, not glossed over:
 - `frontend/src/App.tsx`, `App.css`, `main.tsx`, `index.html`
 - `src/api/app.py` - added `CORSMiddleware` (the only backend change)
 - `.gitignore` - added the three frontend-related entries above
+
+### Bug found via real browser testing, not caught by any automated test - `/api/train` on a zip with a wrapper folder
+
+Real-world verification of the Train page (see "Same working agreement"
+above - this is exactly the kind of thing only a real browser session
+surfaces) turned up a genuine bug: uploading a zip of `real_repo/source/
+tenacity/` created the normal way (right-click → compress) returned a
+400 "no mineable training pairs" error - even though tenacity
+unambiguously has `releasenotes/` for mining to find, and the exact same
+repo trained successfully via the CLI and via `test_api.py`'s own
+automated test moments earlier.
+
+**Root cause, confirmed directly against the actual zip file that
+failed, not guessed:** `_save_and_extract_upload()` (added in Sub-phase
+3) returned the raw extraction directory as the repo root. But zipping a
+folder the way people naturally do - right-click/compress, or GitHub's
+own "Download ZIP" button - wraps everything in a single top-level
+folder first: `tenacity/releasenotes/...`, not `releasenotes/...` at the
+archive root. `/api/train` was searching for `releasenotes/` one
+directory level too shallow. Verified with the actual file: extracting
+it showed `releasenotes/` sitting at `<extracted>/tenacity/releasenotes/`,
+not `<extracted>/releasenotes/`.
+
+**Why no automated test caught this:** `test_api.py`'s own
+`_zip_directory()` helper zips a directory's *contents* with no wrapper
+- its docstring even claimed (incorrectly, now fixed) that this matched
+"how a person zipping their own project folder would produce it." It's
+actually the less common shape; the tests were testing an easier case
+than real uploads actually present.
+
+**Fix:** a new `_resolve_repo_root()` in `src/api/app.py` - if the
+extraction directory contains exactly one entry and it's a directory,
+descend into it once. Deliberately conservative: only descends when
+unambiguous (exactly one top-level entry), never guesses further, so a
+genuinely flat repo root with multiple top-level files/folders is left
+untouched. Wired into `_save_and_extract_upload()`, so both `/api/train`
+and `/api/analyze` get it automatically - no per-caller handling needed
+(the previous version's docstring had punted this to callers, and
+neither caller ever actually did it, which is exactly how this bug
+survived Sub-phase 3's own review).
+
+**Regression tests added** (`tests/test_api.py`): two fast, no-HTTP unit
+tests for `_resolve_repo_root()` directly (descends through a single
+wrapper; leaves a flat/multi-entry extraction alone), plus a new
+`real_repo`-marked end-to-end test,
+`test_train_handles_a_zip_with_a_single_wrapper_folder`, using a new
+`_zip_directory_with_wrapper()` helper that actually reproduces the
+wrapped shape - the same real HTTP path as the bug report, not a
+simplified reproduction. **Verified directly against the actual failing
+upload** before writing the fix (confirmed the bug), and the fix's logic
+was re-run standalone against that same real file afterward (confirmed
+resolved) - not just reasoned about.
 
 ## Project completion status
 
@@ -2107,15 +2159,19 @@ real, mined supervision from `tenacity`'s own release-note history:
     phases 0-4 complete: Phase 14 bugfixes, `predict_pretrained()`, the
     model registry (embedder-mismatch hard refusal, automatic held-out
     MRR), the FastAPI backend (`/api/train`, `/api/models`, `/api/analyze`,
-    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), and now a
-    full Vite+React+TypeScript frontend (`frontend/`) with client-side
-    graph rendering (`react-force-graph-2d`, not Phase 12's static pyvis
-    HTML - see "Phase 15" for the reasoning). Sub-phases 0-3 verified on
-    real hardware end-to-end; Sub-phase 4's backend/build/CORS/layout-
-    engine claims are likewise verified on real hardware (full suite
-    216/216 passed, 12 deselected), but its actual browser rendering is
-    NOT yet confirmed - see "Phase 15"'s explicit "what's verified vs.
-    not" note. Sub-phases 5-8 planned.
+    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), and a full
+    Vite+React+TypeScript frontend (`frontend/`) with client-side graph
+    rendering (`react-force-graph-2d`, not Phase 12's static pyvis HTML -
+    see "Phase 15" for the reasoning). All of it now confirmed against a
+    real browser, not just automated tests: CORS actually works through
+    a genuine browser preflight (not just `curl`'s simulation), the
+    graph renders and recolors in place on re-scoring, and the embedder-
+    mismatch 409 refusal (and its bypass) both fired correctly end to
+    end through the UI. That same real-browser session also surfaced one
+    genuine bug automated testing hadn't caught - `/api/train` mishandling
+    a zip with a wrapper folder - found, root-caused, fixed, and given
+    regression tests; see "Phase 15" → "Bug found via real browser
+    testing." Sub-phases 5-8 planned.
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in
