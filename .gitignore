@@ -63,5 +63,10 @@ frontend/dist/
 # - frontend/.env.example is committed and documents the expected variable.
 frontend/.env.local
 
+# Phase 15, Sub-phase 5, Part B - cloned GitHub repos, same reasoning as
+# data/api_uploads/ above: regenerable, per-request scratch data, never
+# meant to persist or be shared.
+data/api_clones/
+
 # Personal local test fixtures - not project source, not meant to be shared/reviewed
 test-fixtures/

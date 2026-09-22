@@ -20,7 +20,23 @@ class CodeBERTEmbedder:
         vecs = embedder.embed_batch(["...", "..."])
     """
 
-    def __init__(self, model_name: str = DEFAULT_MODEL_NAME, device: str = None):
+    def __init__(self, model_name: str = DEFAULT_MODEL_NAME, device: str = None, hf_token: str = None):
+        """
+        Args:
+            model_name: a huggingface.co model id.
+            device: "cuda"/"cpu"/etc - autodetected if not given.
+            hf_token: Phase 15, Sub-phase 5, Part C - an explicit
+                Hugging Face access token, threaded from
+                `src.api.app`'s httpOnly-cookie-backed
+                `POST /api/settings/hf-token` down to here. `None` (the
+                default) preserves the exact previous behavior: `token`
+                is not passed to `from_pretrained()` at all, so
+                `huggingface_hub` falls back to its own implicit
+                auto-detection (the `HF_TOKEN` env var, or a cached
+                `huggingface-cli login`) exactly as before this
+                parameter existed. This is purely additive - no existing
+                caller (CLI, tests) needs to change.
+        """
         self.model_name = model_name
 
         if device is not None:
@@ -29,8 +45,8 @@ class CodeBERTEmbedder:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
         try:
-            self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-            self.model = AutoModel.from_pretrained(model_name)
+            self.tokenizer = AutoTokenizer.from_pretrained(model_name, token=hf_token)
+            self.model = AutoModel.from_pretrained(model_name, token=hf_token)
         except Exception as exc:
             raise RuntimeError(
                 f"Failed to load CodeBERT model '{model_name}'. "

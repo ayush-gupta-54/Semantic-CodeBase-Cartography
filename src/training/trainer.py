@@ -110,7 +110,7 @@ class ModelTrainer:
 
         return loss.item()
 
-    def train(self, pairs, epochs, verbose=True):
+    def train(self, pairs, epochs, verbose=True, progress_callback=None):
         """Run `epochs` passes over `pairs`.
 
         Args:
@@ -118,6 +118,16 @@ class ModelTrainer:
                 e.g. from src.training.simulated_data.generate_simulated_pairs().
             epochs: number of passes over the full `pairs` list.
             verbose: print per-epoch mean loss.
+            progress_callback: optional `Callable[[int, int, float], None]`,
+                called once per epoch as `(epoch, epochs, mean_loss)` -
+                after that epoch's steps have run, before the next one
+                starts. Additive, defaults to `None` (no-op): every
+                existing caller (`run()` below, `mined_training.py`,
+                every CLI path) is completely unaffected. This is the
+                hook Phase 15 Sub-phase 5's background-job progress log
+                uses to report live per-epoch status to a polling
+                endpoint - see `src.pipeline.nodes`'s `log_fn` threading
+                and `src.api.jobs` for the consumer.
 
         Returns:
             list[float] - mean loss per epoch, in epoch order (length == epochs).
@@ -132,6 +142,8 @@ class ModelTrainer:
             epoch_losses.append(mean_loss)
             if verbose:
                 print(f"Epoch {epoch}/{epochs}  loss={mean_loss:.4f}")
+            if progress_callback is not None:
+                progress_callback(epoch, epochs, mean_loss)
         return epoch_losses
 
     def save(self):

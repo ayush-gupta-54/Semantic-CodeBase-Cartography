@@ -14,6 +14,7 @@ collection.
 """
 import io
 import os
+import time
 import zipfile
 
 import pytest
@@ -244,17 +245,43 @@ def test_intent_unregistered_checkpoint_is_never_blocked(tmp_path):
     assert response.status_code == 200
 
 
+def _poll_job_until_done(job_id: str, timeout_seconds: float = 120.0) -> dict:
+    """Polls GET /api/jobs/{job_id} until status is 'done' or 'failed',
+    or raises AssertionError on timeout. Real polling against the real
+    in-process worker thread (src.api.jobs.JobStore) - not mocked; the
+    background thread genuinely runs concurrently with this test process
+    via FastAPI's TestClient, same as it would against a real uvicorn
+    server."""
+    deadline = time.time() + timeout_seconds
+    while time.time() < deadline:
+        response = client.get(f"/api/jobs/{job_id}")
+        assert response.status_code == 200
+        job = response.json()
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(0.2)
+    raise AssertionError(f"job {job_id} did not finish within {timeout_seconds}s")
+
+
 @pytest.mark.real_repo
 def test_train_end_to_end_against_uploaded_tenacity():
     """The one genuinely heavy test here: a real zip upload -> extract ->
-    ingest -> embed -> mine -> train, through the actual HTTP endpoint,
-    against the vendored tenacity repo (has releasenotes/ for mining to
-    find, no .git needed - see README's Phase 12 section). Kept fast with
-    a small max_nodes and few epochs; still a real training run, not a
-    mock. Marked `real_repo`, NOT run by default (see pytest.ini's
-    `addopts = -m "not model and not real_repo"`) - same convention every
-    other tenacity-scale integration test in this project already uses;
-    run explicitly with `pytest -m real_repo` or `pytest tests/test_api.py -m real_repo`.
+    enqueue -> poll -> ingest -> embed -> mine -> train, through the
+    actual HTTP endpoints, against the vendored tenacity repo (has
+    releasenotes/ for mining to find, no .git needed - see README's
+    Phase 12 section). Kept fast with a small max_nodes and few epochs;
+    still a real training run, not a mock. Marked `real_repo`, NOT run by
+    default (see pytest.ini's `addopts = "not model and not real_repo"`)
+    - same convention every other tenacity-scale integration test in
+    this project already uses; run explicitly with `pytest -m real_repo`
+    or `pytest tests/test_api.py -m real_repo`.
+
+    Rewritten for Sub-phase 5: POST /api/train now returns a job_id
+    (202) instead of blocking and returning the ModelRecord directly -
+    this test polls GET /api/jobs/{job_id} instead, and additionally
+    asserts the per-epoch progress log actually appeared, since that log
+    is the entire point of Sub-phase 5's job queue, not just an
+    incidental detail.
     """
     zip_bytes = _zip_directory("real_repo/source/tenacity")
     response = client.post(
@@ -262,11 +289,25 @@ def test_train_end_to_end_against_uploaded_tenacity():
         files={"repo": ("tenacity.zip", io.BytesIO(zip_bytes), "application/zip")},
         data={"embedder": "hash", "epochs": "3", "max_nodes": "10", "test_fraction": "0.3"},
     )
-    assert response.status_code == 200
-    record = response.json()
+    assert response.status_code == 202
+    job_id = response.json()["job_id"]
+
+    job = _poll_job_until_done(job_id)
+    assert job["status"] == "done", job.get("error")
+    record = job["result"]
     assert record["source_repo"].startswith("api-upload:")
     assert record["embedder"] == "hash"
     assert record["mined_pair_count"] > 0
+
+    # The progress log is the actual feature under test here - a plain
+    # "done" status with no log would satisfy the assertions above just
+    # as well as a real one would, without proving progress reporting
+    # itself works.
+    assert any("[ingest]" in line for line in job["log"])
+    assert any("[embed]" in line for line in job["log"])
+    assert any("[mine]" in line for line in job["log"])
+    assert any("epoch 1/3" in line for line in job["log"])
+    assert any("epoch 3/3" in line for line in job["log"])
 
     # The registered model should now be immediately usable for scoring -
     # confirms /api/train's registration and /api/models's lookup agree
@@ -326,7 +367,9 @@ def test_train_handles_a_zip_with_a_single_wrapper_folder():
     Same test as `test_train_end_to_end_against_uploaded_tenacity` above,
     except via `_zip_directory_with_wrapper()` instead of `_zip_directory()`
     - the two should behave identically now; before the fix, this one
-    would have failed with a 400 while the other passed.
+    would have failed with a 400 (pre-Sub-phase-5) / a "failed" job
+    status (post-Sub-phase-5) while the other passed. Also rewritten for
+    Sub-phase 5's job-queue response shape, same as the test above.
     """
     zip_bytes = _zip_directory_with_wrapper("real_repo/source/tenacity", wrapper_name="tenacity")
     response = client.post(
@@ -334,6 +377,9 @@ def test_train_handles_a_zip_with_a_single_wrapper_folder():
         files={"repo": ("tenacity.zip", io.BytesIO(zip_bytes), "application/zip")},
         data={"embedder": "hash", "epochs": "3", "max_nodes": "10", "test_fraction": "0.3"},
     )
-    assert response.status_code == 200, response.json()
-    record = response.json()
-    assert record["mined_pair_count"] > 0
+    assert response.status_code == 202
+    job_id = response.json()["job_id"]
+
+    job = _poll_job_until_done(job_id)
+    assert job["status"] == "done", job.get("error")
+    assert job["result"]["mined_pair_count"] > 0

@@ -14,7 +14,9 @@ import { GraphView } from '../components/GraphView';
  * pyvis HTML.
  */
 export function AnalyzePage() {
+  const [sourceType, setSourceType] = useState<'zip' | 'github'>('zip');
   const [repo, setRepo] = useState<File | null>(null);
+  const [githubUrl, setGithubUrl] = useState('');
   const [embedder, setEmbedder] = useState<'hash' | 'real'>('real');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
@@ -40,8 +42,12 @@ export function AnalyzePage() {
 
   async function handleAnalyze(event: React.FormEvent) {
     event.preventDefault();
-    if (!repo) {
+    if (sourceType === 'zip' && !repo) {
       setAnalyzeError('Choose a .zip file of the repo to analyze first.');
+      return;
+    }
+    if (sourceType === 'github' && !githubUrl.trim()) {
+      setAnalyzeError('Enter a github.com repo URL first.');
       return;
     }
     setIsAnalyzing(true);
@@ -49,7 +55,11 @@ export function AnalyzePage() {
     setSession(null);
     setPredictions(null);
     try {
-      const response = await analyzeRepo(repo, embedder);
+      const response = await analyzeRepo({
+        repo: sourceType === 'zip' ? repo : null,
+        githubUrl: sourceType === 'github' ? githubUrl.trim() : null,
+        embedder,
+      });
       setSession(response);
     } catch (err) {
       setAnalyzeError(err instanceof ApiError ? err.message : String(err));
@@ -91,10 +101,46 @@ export function AnalyzePage() {
       </p>
 
       <form onSubmit={handleAnalyze} className="form">
-        <label>
-          Repo (.zip)
-          <input type="file" accept=".zip" onChange={(e) => setRepo(e.target.files?.[0] ?? null)} disabled={isAnalyzing} />
-        </label>
+        <div className="source-toggle">
+          <label>
+            <input
+              type="radio"
+              name="analyze-source"
+              checked={sourceType === 'zip'}
+              onChange={() => setSourceType('zip')}
+              disabled={isAnalyzing}
+            />
+            Zip upload
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="analyze-source"
+              checked={sourceType === 'github'}
+              onChange={() => setSourceType('github')}
+              disabled={isAnalyzing}
+            />
+            GitHub URL
+          </label>
+        </div>
+
+        {sourceType === 'zip' ? (
+          <label>
+            Repo (.zip)
+            <input type="file" accept=".zip" onChange={(e) => setRepo(e.target.files?.[0] ?? null)} disabled={isAnalyzing} />
+          </label>
+        ) : (
+          <label>
+            GitHub URL
+            <input
+              type="text"
+              placeholder="https://github.com/owner/repo"
+              value={githubUrl}
+              onChange={(e) => setGithubUrl(e.target.value)}
+              disabled={isAnalyzing}
+            />
+          </label>
+        )}
         <label>
           Embedder (must match whichever embedder trained the model you'll score with)
           <select value={embedder} onChange={(e) => setEmbedder(e.target.value as 'hash' | 'real')} disabled={isAnalyzing}>
@@ -102,7 +148,7 @@ export function AnalyzePage() {
             <option value="hash">hash (offline, HashEmbedder)</option>
           </select>
         </label>
-        <button type="submit" disabled={isAnalyzing || !repo}>
+        <button type="submit" disabled={isAnalyzing}>
           {isAnalyzing ? 'Analyzing… (ingest + embed)' : 'Analyze'}
         </button>
       </form>

@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { ApiError, trainModel } from '../api/client';
-import type { ModelRecord } from '../api/types';
+import { ApiError, pollJob, trainModel } from '../api/client';
+import type { JobStatus, ModelRecord } from '../api/types';
 
 const DEFAULTS = { embedder: 'hash' as const, epochs: 30, seed: 42, lr: 0.001, maxNodes: 10, testFraction: 0.3 };
 
 /**
- * Repo upload + hyperparameter form -> POST /api/train -> shows the
- * resulting registered model. This call is synchronous on the backend
- * (see src/api/app.py's module docstring, "synchronous by design") - a
- * real training run can take minutes, so the loading state below is not
- * decorative; it's the only feedback the user gets until the request
- * resolves. Background-job polling is explicitly Sub-phase 5's job, not
- * built here.
+ * Repo upload (zip OR github.com URL - see the source-type toggle below,
+ * Sub-phase 5 Part B) + hyperparameter form -> POST /api/train, which
+ * now (Sub-phase 5, Part A) returns a job_id immediately instead of
+ * blocking - the actual ingest/embed/mine/train work runs on the
+ * backend's single background worker thread (src/api/jobs.py), and this
+ * page polls GET /api/jobs/{job_id} to render the live progress log and,
+ * eventually, the registered model or an error.
  */
 export function TrainPage() {
+  const [sourceType, setSourceType] = useState<'zip' | 'github'>('zip');
   const [repo, setRepo] = useState<File | null>(null);
+  const [githubUrl, setGithubUrl] = useState('');
   const [embedder, setEmbedder] = useState<'hash' | 'real'>(DEFAULTS.embedder);
   const [epochs, setEpochs] = useState(DEFAULTS.epochs);
   const [seed, setSeed] = useState(DEFAULTS.seed);
@@ -24,25 +26,52 @@ export function TrainPage() {
 
   const [isTraining, setIsTraining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [job, setJob] = useState<JobStatus | null>(null);
   const [result, setResult] = useState<ModelRecord | null>(null);
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (!repo) {
+    if (sourceType === 'zip' && !repo) {
       setError('Choose a .zip file of the repo to train on first.');
+      return;
+    }
+    if (sourceType === 'github' && !githubUrl.trim()) {
+      setError('Enter a github.com repo URL first.');
       return;
     }
     setIsTraining(true);
     setError(null);
     setResult(null);
+    setJob(null);
     try {
-      const record = await trainModel({ repo, embedder, epochs, seed, lr, maxNodes, testFraction });
-      setResult(record);
+      const handle = await trainModel({
+        repo: sourceType === 'zip' ? repo : null,
+        githubUrl: sourceType === 'github' ? githubUrl.trim() : null,
+        embedder,
+        epochs,
+        seed,
+        lr,
+        maxNodes,
+        testFraction,
+      });
+      // pollJob() resolves only once the job reaches 'done'/'failed', but
+      // calls onUpdate on every intermediate poll too - that's what
+      // drives the live-growing log below, not the final return value.
+      const finalJob = await pollJob(handle.job_id, (update) => setJob(update));
+      if (finalJob.status === 'done' && finalJob.result) {
+        setResult(finalJob.result);
+      } else {
+        setError(finalJob.error ?? 'Training failed with no error message.');
+      }
     } catch (err) {
       // ApiError carries the backend's actual HTTPException detail - see
       // client.ts's ApiError - which is what makes "no mineable history"
-      // (400) and similar real, expected failures legible here instead
-      // of a generic "something went wrong".
+      // (400, e.g. an invalid github_url) legible here instead of a
+      // generic "something went wrong". A job's own failure (bad
+      // upload's mining came back empty, etc.) is NOT an ApiError - it's
+      // a normal 'failed' job status handled in the try block above;
+      // this catch is for request-level failures (bad zip upload itself,
+      // network error) that happen before a job could even be created.
       setError(err instanceof ApiError ? err.message : String(err));
     } finally {
       setIsTraining(false);
@@ -53,21 +82,58 @@ export function TrainPage() {
     <div className="page">
       <h2>Train a model</h2>
       <p className="page-hint">
-        Upload a zip of a repo with either <code>.git</code> history or <code>releasenotes/notes/*.yaml</code> files -
-        mining needs one of those to produce training pairs (see the README's Phase 12/13 sections). Training can
-        take several minutes depending on repo size and embedder choice.
+        Needs <code>.git</code> history or <code>releasenotes/notes/*.yaml</code> files somewhere in the repo -
+        mining needs one of those to produce training pairs (see the README's Phase 12/13 sections). A GitHub URL
+        clones the full history (unlocking real commit-log mining); a zip upload never includes <code>.git</code>,
+        so release notes are the only mining source available that way.
       </p>
 
       <form onSubmit={handleSubmit} className="form">
-        <label>
-          Repo (.zip)
-          <input
-            type="file"
-            accept=".zip"
-            onChange={(e) => setRepo(e.target.files?.[0] ?? null)}
-            disabled={isTraining}
-          />
-        </label>
+        <div className="source-toggle">
+          <label>
+            <input
+              type="radio"
+              name="train-source"
+              checked={sourceType === 'zip'}
+              onChange={() => setSourceType('zip')}
+              disabled={isTraining}
+            />
+            Zip upload
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="train-source"
+              checked={sourceType === 'github'}
+              onChange={() => setSourceType('github')}
+              disabled={isTraining}
+            />
+            GitHub URL
+          </label>
+        </div>
+
+        {sourceType === 'zip' ? (
+          <label>
+            Repo (.zip)
+            <input
+              type="file"
+              accept=".zip"
+              onChange={(e) => setRepo(e.target.files?.[0] ?? null)}
+              disabled={isTraining}
+            />
+          </label>
+        ) : (
+          <label>
+            GitHub URL
+            <input
+              type="text"
+              placeholder="https://github.com/owner/repo"
+              value={githubUrl}
+              onChange={(e) => setGithubUrl(e.target.value)}
+              disabled={isTraining}
+            />
+          </label>
+        )}
 
         <label>
           Embedder
@@ -106,10 +172,19 @@ export function TrainPage() {
           />
         </label>
 
-        <button type="submit" disabled={isTraining || !repo}>
-          {isTraining ? 'Training… this can take several minutes' : 'Train'}
+        <button type="submit" disabled={isTraining}>
+          {isTraining ? 'Training…' : 'Train'}
         </button>
       </form>
+
+      {job && (
+        <div className="job-log">
+          <h3>
+            Job status: <code>{job.status}</code>
+          </h3>
+          <pre>{job.log.join('\n') || '(waiting for the job to start - it may be queued behind another training run)'}</pre>
+        </div>
+      )}
 
       {error && <p className="error">{error}</p>}
 

@@ -69,18 +69,22 @@ def generate_embeddings(
     embedder=None,
     batch_size=DEFAULT_BATCH_SIZE,
     progress=True,
+    hf_token=None,
 ):
     """Run the full Phase 4 pipeline and return (node_ids, matrix, stats).
 
     `embedder` can be injected (e.g. a fake/mock) for tests that shouldn't
-    download the real CodeBERT model.
+    download the real CodeBERT model. `hf_token` (Sub-phase 5, Part C) is
+    ignored when `embedder` is injected - it only affects the default,
+    real `CodeBERTEmbedder()` this function builds when `embedder` is
+    `None`.
     """
     nodes = load_nodes(graph_dir)
     edges = load_edges(graph_dir)
     edges_by_target = index_edges_by_target(edges)
     file_cache = _FileCache()
 
-    embedder = embedder or CodeBERTEmbedder()
+    embedder = embedder or CodeBERTEmbedder(hf_token=hf_token)
 
     node_ids = []
     texts = []

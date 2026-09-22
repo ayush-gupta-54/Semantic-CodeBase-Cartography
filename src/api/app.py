@@ -53,11 +53,14 @@ import os
 import shutil
 import tempfile
 import uuid
+from typing import Optional
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Cookie, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from src.api.github_clone import GithubCloneError, clone_github_repo
+from src.api.jobs import JOBS
 from src.api.sessions import SESSIONS
 from src.api.zip_utils import UnsafeZipError, safe_extract_zip
 from src.evaluation.hash_embedder import HashEmbedder
@@ -102,12 +105,26 @@ app.add_middleware(
 )
 
 API_UPLOAD_ROOT = os.path.join("data", "api_uploads")
+# Phase 15, Sub-phase 5, Part B - a new sibling to API_UPLOAD_ROOT, not
+# reused: a clone isn't an upload, and keeping them structurally distinct
+# matches this project's existing per-purpose-directory convention
+# (api_train_*/, api_analyze_*/, etc.). Cleanup is left symmetric with
+# API_UPLOAD_ROOT's own (non-)cleanup - neither is actively deleted after
+# use today, only gitignored; adding cleanup for one but not the other
+# would be a new inconsistency, not a fix.
+API_CLONE_ROOT = os.path.join("data", "api_clones")
+
+HF_TOKEN_COOKIE_NAME = "hf_token"
 
 
 class IntentRequest(BaseModel):
     model_id: str
     intent_text: str
     allow_embedder_mismatch: bool = False
+
+
+class HfTokenRequest(BaseModel):
+    token: str
 
 
 def _paths(data_root: str) -> dict:
@@ -171,42 +188,85 @@ def _save_and_extract_upload(repo: UploadFile, prefix: str) -> str:
     return _resolve_repo_root(extract_dir)
 
 
+def _resolve_source(repo: Optional[UploadFile], github_url: Optional[str], prefix: str) -> str:
+    """Shared by `/api/train` and `/api/analyze`: exactly one of `repo`
+    (a zip upload) / `github_url` (Sub-phase 5, Part B) must be given.
+    Returns the resolved repo root directory either way.
+
+    A zip's root may need `_resolve_repo_root()`'s single-wrapper-folder
+    descent (see that function's docstring); a clone's does NOT - `git
+    clone <url> <dest>` always puts the repo's own root directly at
+    `dest`, so `clone_github_repo()`'s return value is used as-is.
+
+    Raises HTTPException(400) for: both/neither given, an unsafe zip, or
+    anything `clone_github_repo()` rejects (bad/non-github.com URL,
+    oversized repo, rate-limited size check, clone timeout, clone
+    failure) - all real, expected client-facing errors, not server bugs.
+    """
+    if (repo is None) == (github_url is None):
+        raise HTTPException(
+            status_code=400, detail="Provide exactly one of a zip file upload or a github_url - not both, not neither."
+        )
+    if repo is not None:
+        try:
+            return _save_and_extract_upload(repo, prefix=prefix)
+        except UnsafeZipError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    dest_dir = os.path.join(API_CLONE_ROOT, f"{prefix}_{uuid.uuid4().hex}")
+    try:
+        return clone_github_repo(github_url, dest_dir)
+    except GithubCloneError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok"}
 
 
-@app.post("/api/train")
+@app.post("/api/train", status_code=202)
 def train(
-    repo: UploadFile = File(..., description="A zip of the repo to train on - needs .git history or "
-    "releasenotes/notes/*.yaml somewhere in it, or mining will yield zero pairs and this will fail."),
+    repo: Optional[UploadFile] = File(None, description="A zip of the repo to train on - needs .git history or "
+    "releasenotes/notes/*.yaml somewhere in it, or mining will yield zero pairs and this will fail. "
+    "Exactly one of repo/github_url must be given."),
+    github_url: Optional[str] = Form(None, description="Alternative to repo: a github.com repo URL, full-cloned "
+    "server-side (unlike a zip, this gets real .git history for commit-log mining - see "
+    "src/api/github_clone.py). github.com only, for now."),
     embedder: str = Form("hash", description="'hash' (offline) or 'real' (CodeBERT, needs huggingface.co access)."),
     epochs: int = Form(30),
     seed: int = Form(42),
     lr: float = Form(1e-3),
     max_nodes: int = Form(10),
     test_fraction: float = Form(0.3),
+    hf_token: Optional[str] = Cookie(default=None, alias=HF_TOKEN_COOKIE_NAME),
 ) -> dict:
-    """Runs ingest->embed->mine->train on the uploaded repo via the SAME
-    `build_nodes()`/`run_pipeline()` machinery `main_pipeline.py --stage
-    train` uses - registration (source repo, embedder, hyperparameters,
-    held-out MRR) happens automatically inside `train`'s own `run_fn`,
-    exactly as it does for the CLI. This endpoint doesn't duplicate that
-    logic, it just triggers it and reports back what got registered.
+    """Phase 15, Sub-phase 5: extracts the upload (or clones the given
+    `github_url` - Part B) synchronously (fast - it's disk/network I/O,
+    not model work), then ENQUEUES the actual ingest->embed->mine->train
+    run as a background job and returns immediately with a `job_id`.
+    Poll `GET /api/jobs/{job_id}` for progress and the final result.
 
-    Blocks until training completes - see module docstring's
-    "synchronous by design" note.
+    This is a breaking change from Sub-phase 3-4's synchronous behavior
+    (this endpoint used to block and return the full `ModelRecord`
+    directly) - deliberate, not accidental; see README's "Phase 15,
+    Sub-phase 5" section for why. `src.api.jobs.JobStore` serializes all
+    submitted training jobs to run one at a time (see that module's
+    docstring), so a second `POST /api/train` while one is already
+    running queues behind it rather than running concurrently.
+
+    `hf_token` (Part C): read from the httpOnly cookie set by
+    `POST /api/settings/hf-token`, if present - only used when
+    `embedder="real"`; ignored (and harmless) otherwise.
     """
-    try:
-        extracted_dir = _save_and_extract_upload(repo, prefix="train")
-    except UnsafeZipError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    source_dir = _resolve_source(repo, github_url, prefix="train")
 
     data_root = os.path.join("data", f"api_train_{uuid.uuid4().hex}")
+    source_label = f"github:{github_url}" if github_url else f"api-upload:{repo.filename}"
     cfg = PipelineConfig(
-        target=f"api-upload:{repo.filename}",
-        source_dir=extracted_dir,
-        mining_source_dir=extracted_dir,
+        target=source_label,
+        source_dir=source_dir,
+        mining_source_dir=source_dir,
         data_root=data_root,
         embedder=embedder,
         epochs=epochs,
@@ -214,28 +274,44 @@ def train(
         lr=lr,
         max_nodes=max_nodes,
         test_fraction=test_fraction,
+        hf_token=hf_token,
     )
-
-    nodes = build_nodes(cfg)
-    try:
-        run_pipeline(nodes, target_stage="train", verbose=False)
-    except OrchestratorError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
-    except ValueError as exc:
-        # train's run_fn raises this specifically for "mining yielded zero
-        # pairs" - see nodes.py's _build_train_node - which is a client
-        # error (bad/unmineable upload), not a server error.
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
-
     checkpoint_dir = os.path.join(data_root, "checkpoints_mined")
-    record = ModelRegistry().get(checkpoint_dir)
-    if record is None:
-        # Shouldn't happen if run_pipeline() succeeded above (train's
-        # run_fn always registers on success), but don't claim a model
-        # exists if for any reason it wasn't actually registered.
-        raise HTTPException(status_code=500, detail="Training completed but no model was registered - this is a bug.")
 
-    return record
+    def run_training(log_fn):
+        """Closed over `cfg`/`checkpoint_dir` above - this is the
+        zero-argument-except-log_fn callable `JobStore.enqueue()` expects.
+        Runs on the ONE background worker thread, never on a request
+        thread - see `src.api.jobs.JobStore._run_worker()`."""
+        nodes = build_nodes(cfg, log_fn=log_fn)
+        try:
+            run_pipeline(nodes, target_stage="train", verbose=False)
+        except OrchestratorError as exc:
+            raise RuntimeError(str(exc)) from exc
+        # a ValueError here (mine yielded zero pairs) is allowed to
+        # propagate as-is - JobStore._run_worker() catches any Exception
+        # and records it as this job's `error`, so the distinction FastAPI
+        # cares about (400 vs 500) doesn't matter once we're off the
+        # request thread; see GET /api/jobs/{job_id} for how a client
+        # actually learns what went wrong.
+
+        record = ModelRegistry().get(checkpoint_dir)
+        if record is None:
+            raise RuntimeError("Training completed but no model was registered - this is a bug.")
+        return record
+
+    job_id = JOBS.enqueue(run_training)
+    return {"job_id": job_id}
+
+
+@app.get("/api/jobs/{job_id}")
+def get_job(job_id: str) -> dict:
+    """Poll a background training job's status/progress log/result -
+    see `POST /api/train` and `src.api.jobs`."""
+    job = JOBS.get(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"No job found for job_id {job_id!r}.")
+    return job.to_dict()
 
 
 @app.get("/api/models")
@@ -245,28 +321,34 @@ def list_models() -> list:
 
 @app.post("/api/analyze")
 def analyze(
-    repo: UploadFile = File(..., description="A zip of ANY repo to analyze - no .git history needed."),
+    repo: Optional[UploadFile] = File(None, description="A zip of ANY repo to analyze - no .git history needed. "
+    "Exactly one of repo/github_url must be given."),
+    github_url: Optional[str] = Form(None, description="Alternative to repo: a github.com repo URL, cloned "
+    "server-side. github.com only, for now - see src/api/github_clone.py."),
     embedder: str = Form(
         "real",
         description="'real' (default, CodeBERT) or 'hash'. MUST match whichever embedder trained the "
         "model you'll later score against, or /intent will refuse it - see src/pipeline/predict.py.",
     ),
+    hf_token: Optional[str] = Cookie(default=None, alias=HF_TOKEN_COOKIE_NAME),
 ) -> dict:
     """Ingest + embed ONLY - no mining, no training. Works on any repo,
     with or without `.git` history, per `src.pipeline.predict`'s core
     premise. Stashes the resulting graph in-memory (see
     `src.api.sessions`) so `/api/analyze/{session_id}/intent` can score
     it repeatedly without repeating this step.
+
+    `hf_token` (Part C): only used when `embedder="real"`.
     """
-    try:
-        extracted_dir = _save_and_extract_upload(repo, prefix="analyze")
-    except UnsafeZipError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    extracted_dir = _resolve_source(repo, github_url, prefix="analyze")
+    source_label = f"github:{github_url}" if github_url else repo.filename
 
     data_root = os.path.join("data", f"api_analyze_{uuid.uuid4().hex}")
     real_repo_pipeline.ingest(source_dir=extracted_dir, data_root=data_root)
     embedder_obj = None if embedder == "real" else HashEmbedder()
-    real_repo_pipeline.embed(data_root=data_root, repo_root=extracted_dir, embedder=embedder_obj)
+    real_repo_pipeline.embed(
+        data_root=data_root, repo_root=extracted_dir, embedder=embedder_obj, hf_token=hf_token
+    )
 
     paths = _paths(data_root)
     graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
@@ -276,7 +358,7 @@ def analyze(
         graph_dir=paths["graph_dir"],
         embedding_dir=paths["embedding_dir"],
         data_root=data_root,
-        source_label=repo.filename,
+        source_label=source_label,
         embedder=embedder,
     )
 
@@ -329,3 +411,54 @@ def score_intent(session_id: str, request: IntentRequest) -> dict:
         "intent_text": request.intent_text,
         "predictions": [{"node_id": node_id, "score": score} for node_id, score in predictions],
     }
+
+
+@app.post("/api/settings/hf-token")
+def set_hf_token(request: HfTokenRequest, response: Response) -> dict:
+    """Phase 15, Sub-phase 5, Part C: sets (or, with an empty `token`,
+    clears) this browser's HF token as a server-set httpOnly/Secure
+    cookie - NEVER via `document.cookie` from JS, which would defeat the
+    entire point (an httpOnly cookie is unreadable by JS in the first
+    place; a JS-writable one would offer no protection a plain
+    `localStorage` value doesn't already lack).
+
+    `secure=True` normally requires HTTPS - current major browsers treat
+    `localhost` as a "potentially trustworthy origin" and allow `Secure`
+    cookies there over plain HTTP too, but this is stated here as what I
+    believe based on the spec, NOT as something verified in an actual
+    browser - see README's "Phase 15, Sub-phase 5" section for the
+    explicit "not yet confirmed" note this carries.
+
+    `samesite="lax"`: the frontend and backend are different origins
+    (different ports), so the cookie must be sent on the frontend's
+    cross-origin fetch() calls - `lax` allows this for normal same-site-
+    style navigation/fetch patterns without opening up the wider CSRF
+    surface `samesite="none"` would (this is a local dev tool, but
+    "none" would be the wrong default to model regardless).
+
+    The token value is never returned in this or any other response -
+    see `GET /api/settings/hf-token` for the only feedback the client
+    gets about whether one is set.
+    """
+    if not request.token.strip():
+        response.delete_cookie(key=HF_TOKEN_COOKIE_NAME)
+        return {"has_token": False}
+
+    response.set_cookie(
+        key=HF_TOKEN_COOKIE_NAME,
+        value=request.token.strip(),
+        httponly=True,
+        secure=True,
+        samesite="lax",
+    )
+    return {"has_token": True}
+
+
+@app.get("/api/settings/hf-token")
+def get_hf_token_status(hf_token: Optional[str] = Cookie(default=None, alias=HF_TOKEN_COOKIE_NAME)) -> dict:
+    """Deliberately returns ONLY whether a token is set, computed
+    server-side from whether the request carried the cookie - never the
+    token's value, which JS could never read from the cookie directly
+    anyway (httpOnly), but is worth not accidentally re-exposing through
+    a different endpoint either."""
+    return {"has_token": hf_token is not None and hf_token != ""}

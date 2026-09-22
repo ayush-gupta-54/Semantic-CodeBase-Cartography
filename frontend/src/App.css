@@ -122,3 +122,50 @@
   margin-top: 1rem;
   overflow: hidden;
 }
+
+.job-log {
+  margin-top: 1rem;
+}
+
+.job-log pre {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: 0.75rem;
+  border-radius: 4px;
+  max-height: 260px;
+  overflow-y: auto;
+  font-size: 0.8rem;
+  white-space: pre-wrap;
+}
+
+.source-toggle {
+  display: flex;
+  gap: 1.5rem;
+  font-size: 0.9rem;
+}
+
+.source-toggle label {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.hf-token-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  font-size: 0.85rem;
+}
+
+.hf-token-bar input {
+  padding: 0.3rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  width: 220px;
+}
+
+.hf-token-bar .token-status {
+  color: #2f8f5b;
+  font-weight: 600;
+}

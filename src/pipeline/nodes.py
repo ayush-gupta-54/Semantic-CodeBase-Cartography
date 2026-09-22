@@ -103,6 +103,7 @@ class PipelineConfig:
     test_fraction: float = 0.3
     num_negatives: Optional[int] = None
     intent_text: str = "Add retry timeout support"
+    hf_token: Optional[str] = None  # Sub-phase 5, Part C - only used when embedder == "real"
 
 
 def resolve_target(target: str, data_root: Optional[str] = None) -> PipelineConfig:
@@ -157,7 +158,13 @@ def _paths(data_root: str) -> dict:
 
 
 def _build_intent_encoder(cfg: PipelineConfig) -> IntentEncoder:
-    return IntentEncoder() if cfg.embedder == "real" else IntentEncoder(embedder=HashEmbedder())
+    # cfg.hf_token deliberately never appears in any node's config_fn()
+    # fingerprint dict below - those get written to disk verbatim by
+    # orchestrator.write_meta() (<output>.meta.json), and a secret token
+    # has no business ending up in a cache-fingerprint file on disk.
+    if cfg.embedder == "real":
+        return IntentEncoder(hf_token=cfg.hf_token)
+    return IntentEncoder(embedder=HashEmbedder())
 
 
 @contextlib.contextmanager
@@ -223,11 +230,15 @@ def _compute_held_out_mrr(graph, rgcn_model, prediction_head, intent_encoder, te
 # ---------------------------------------------------------------------------
 
 
-def _build_ingest_node(cfg: PipelineConfig) -> Node:
+def _build_ingest_node(cfg: PipelineConfig, log_fn=None) -> Node:
     paths = _paths(cfg.data_root)
 
     def run_fn(config):
-        real_repo_pipeline.ingest(source_dir=cfg.source_dir, data_root=cfg.data_root)
+        if log_fn:
+            log_fn(f"[ingest] parsing {cfg.source_dir} ...")
+        _graph, stats = real_repo_pipeline.ingest(source_dir=cfg.source_dir, data_root=cfg.data_root)
+        if log_fn:
+            log_fn(f"[ingest] done: {stats['num_nodes']} nodes, {stats['num_edges']} edges")
 
     return Node(
         name="ingest",
@@ -242,12 +253,18 @@ def _build_ingest_node(cfg: PipelineConfig) -> Node:
     )
 
 
-def _build_embed_node(cfg: PipelineConfig) -> Node:
+def _build_embed_node(cfg: PipelineConfig, log_fn=None) -> Node:
     paths = _paths(cfg.data_root)
 
     def run_fn(config):
+        if log_fn:
+            log_fn(f"[embed] embedding nodes ({cfg.embedder}) ...")
         embedder = None if cfg.embedder == "real" else HashEmbedder()
-        real_repo_pipeline.embed(data_root=cfg.data_root, repo_root=cfg.source_dir, embedder=embedder)
+        real_repo_pipeline.embed(
+            data_root=cfg.data_root, repo_root=cfg.source_dir, embedder=embedder, hf_token=cfg.hf_token
+        )
+        if log_fn:
+            log_fn("[embed] done")
 
     return Node(
         name="embed",
@@ -288,18 +305,22 @@ def _build_gnn_node(cfg: PipelineConfig) -> Node:
     )
 
 
-def _build_mine_node(cfg: PipelineConfig) -> Node:
+def _build_mine_node(cfg: PipelineConfig, log_fn=None) -> Node:
     paths = _paths(cfg.data_root)
     mined_pairs_path = os.path.join(cfg.data_root, "mined_pairs.json")
 
     def run_fn(config):
-        mined_training.build_mined_dataset(
+        if log_fn:
+            log_fn("[mine] mining commit/release-note history for training pairs ...")
+        pairs, train_pairs, test_pairs = mined_training.build_mined_dataset(
             source_dir=cfg.mining_source_dir,
             data_root=cfg.data_root,
             max_nodes=cfg.max_nodes,
             test_fraction=cfg.test_fraction,
             persist=True,
         )
+        if log_fn:
+            log_fn(f"[mine] done: {len(pairs)} pairs mined ({len(train_pairs)} train / {len(test_pairs)} test)")
 
     return Node(
         name="mine",
@@ -315,7 +336,7 @@ def _build_mine_node(cfg: PipelineConfig) -> Node:
     )
 
 
-def _build_train_node(cfg: PipelineConfig) -> Node:
+def _build_train_node(cfg: PipelineConfig, log_fn=None) -> Node:
     """Trains the Full Model on Mine's train split.
 
     Deviates from "call the existing wrapper as-is" in one place:
@@ -325,6 +346,13 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
     itself builds the exact same way - see its `_fresh_model()`) purely to
     thread `lr` through end-to-end, per the CLI requirement. No Phase 13
     file is modified to do this.
+
+    `log_fn`, if given, also becomes `ModelTrainer.train()`'s
+    `progress_callback` - one epoch-granular log line per epoch, not just
+    a stage-start/stage-end pair like the other three node builders. This
+    is the one stage in `/api/train`'s job that can run for minutes, so
+    it's the one that needs finer-than-stage-level visibility - see
+    README's "Phase 15, Sub-phase 5" section for the reasoning.
     """
     checkpoint_dir = _mined_checkpoint_dir(cfg)
     rgcn_path = os.path.join(checkpoint_dir, "rgcn_state.pt")
@@ -346,6 +374,9 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
                 "under the mining source dir."
             )
 
+        if log_fn:
+            log_fn(f"[train] starting training on {len(train_pairs)} pairs for {cfg.epochs} epochs ...")
+
         graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
         rgcn_model = RGCNModel(relations=graph.relations, input_dim=graph.features.shape[1])
         prediction_head = IntentProjectionHead(
@@ -358,9 +389,17 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
         trainer = ModelTrainer(
             graph, rgcn_model, prediction_head, intent_encoder=intent_encoder, **trainer_kwargs
         )
-        trainer.train(train_pairs, epochs=cfg.epochs, verbose=False)
+
+        progress_callback = None
+        if log_fn:
+            def progress_callback(epoch, epochs, mean_loss):
+                log_fn(f"[train] epoch {epoch}/{epochs} loss={mean_loss:.4f}")
+
+        trainer.train(train_pairs, epochs=cfg.epochs, verbose=False, progress_callback=progress_callback)
         save_checkpoint(trainer.rgcn_model, trainer.prediction_head, checkpoint_dir)
 
+        if log_fn:
+            log_fn("[train] evaluating held-out MRR ...")
         held_out_mrr = _compute_held_out_mrr(
             graph, trainer.rgcn_model, trainer.prediction_head, intent_encoder, test_pairs
         )
@@ -379,6 +418,9 @@ def _build_train_node(cfg: PipelineConfig) -> Node:
                 "num_negatives": cfg.num_negatives,
             },
         )
+        if log_fn:
+            mrr_text = f"{held_out_mrr:.4f}" if held_out_mrr is not None else "n/a"
+            log_fn(f"[train] done: registered {checkpoint_dir} (held_out_mrr={mrr_text})")
 
     return Node(
         name="train",
@@ -524,7 +566,7 @@ def _build_ablate_node(cfg: PipelineConfig) -> Node:
     )
 
 
-def build_nodes(cfg: PipelineConfig) -> dict:
+def build_nodes(cfg: PipelineConfig, log_fn=None) -> dict:
     """Build the full node set for one run configuration.
 
     `mine`/`train`/`evaluate`/`visualize` are still built (and included in
@@ -532,13 +574,20 @@ def build_nodes(cfg: PipelineConfig) -> dict:
     is None (e.g. the `sample_repo` target) - their `run_fn` will raise a
     clear `ValueError` if actually invoked with no mineable history,
     rather than being silently absent from `--all`/`--stage` cutoffs.
+
+    `log_fn`, if given, is an optional `Callable[[str], None]` forwarded
+    to `ingest`/`embed`/`mine`/`train` only (Phase 15 Sub-phase 5's
+    background-job progress log - see `src.api.jobs`). `None` (the
+    default, used by every existing CLI call in `main_pipeline.py`) is a
+    complete no-op: none of those four node builders' behavior changes
+    beyond skipping the `if log_fn:` blocks entirely.
     """
     nodes = [
-        _build_ingest_node(cfg),
-        _build_embed_node(cfg),
+        _build_ingest_node(cfg, log_fn=log_fn),
+        _build_embed_node(cfg, log_fn=log_fn),
         _build_gnn_node(cfg),
-        _build_mine_node(cfg),
-        _build_train_node(cfg),
+        _build_mine_node(cfg, log_fn=log_fn),
+        _build_train_node(cfg, log_fn=log_fn),
         _build_evaluate_node(cfg),
         _build_visualize_node(cfg),
         _build_ablate_node(cfg),

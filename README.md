@@ -1760,7 +1760,7 @@ Phases, in dependency order:
 | 2 | Model registry: list/register/get trained checkpoints + their metadata | 1 | ✅ Complete, verified on real hardware |
 | 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | ✅ Complete, verified on real hardware |
 | 4 | Minimal GUI: full Node.js frontend project (Vite+React+TS), train page + analyze page, client-side graph rendering from JSON (not Phase 12's pyvis HTML - see write-up) | 3 | ✅ Complete - verified end to end on real hardware, browser included (see write-up) |
-| 5 | Background jobs + progress polling for train/embed (both can take minutes) | 3, 4 | 🗓️ Planned |
+| 5 | Background jobs + progress polling for `/api/train`; GitHub-URL clone as a zip-upload alternative; settable HF token | 3, 4 | ✅ Complete - see write-up for exactly what's verified vs. still needs a browser |
 | 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
 | 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
 | 8 (only if exposed beyond localhost) | Auth, upload limits, scratch-dir cleanup, checkpoint storage limits (zip-slip-safe extraction landed early, in Sub-phase 3 - every upload needed it, not just a future public deployment) | 3+ | 🗓️ Planned |
@@ -2131,6 +2131,164 @@ upload** before writing the fix (confirmed the bug), and the fix's logic
 was re-run standalone against that same real file afterward (confirmed
 resolved) - not just reasoned about.
 
+### Sub-phase 5 results (`src/api/jobs.py`, `src/api/github_clone.py`, HF token cookie)
+
+**Part A - background jobs for `/api/train`.** A stdlib `queue.Queue` +
+one daemon worker thread (`src/api/jobs.py`), not Celery/Redis - this is
+a local single-user tool; a real job broker would solve a distributed-
+systems problem that doesn't exist here, and a single consumer thread
+IS the "one job at a time, others wait" requirement, for free.
+`ModelTrainer.train()` gained an additive `progress_callback` parameter
+(`None` default, every existing caller unaffected);
+`build_nodes()`/`_build_ingest_node`/`_build_embed_node`/
+`_build_mine_node`/`_build_train_node` gained an additive `log_fn`
+parameter, same shape. `/api/train` now returns `{"job_id": ...}` (202)
+immediately - a genuine breaking change from Sub-phase 3-4's synchronous
+`ModelRecord` response, made deliberately. `GET /api/jobs/{job_id}`
+returns `{status, log, result, error}`.
+
+One consequence worth being explicit about: collapsing training into an
+async job necessarily collapses the old 400-vs-500 HTTP status
+distinction ("bad upload, mining yielded zero pairs" vs. "a real server
+bug") into a single "failed" job status - there's no HTTP response to
+carry that distinction once the actual work has moved off the request
+thread. The `error` field's message still says which one it was; a
+poller just can't branch on a status code for it anymore.
+
+**Part B - GitHub URL as a source alternative.** `subprocess.run(["git",
+"clone", ...])` directly, matching `src.mining.commit_miner`'s own
+existing choice (already using subprocess for `git log`, no GitPython
+dependency anywhere) - see `src/api/github_clone.py`'s module docstring
+for the full reasoning on why this doesn't contradict Phase 14's
+in-process preference (that was about repeated per-stage overhead;
+cloning is a one-time external operation with no in-process
+alternative at all). Full clone, not shallow - the entire point is
+unlocking real git-log mining a zip upload can never provide (GitHub's
+own "Download ZIP" never includes `.git`). Restricted to `github.com`
+URLs; a pre-clone size check via GitHub's REST API (heuristic - GitHub's
+reported size can lag reality) plus a hard 120s `subprocess` timeout as
+the actual backstop; clones land under a new `data/api_clones/` (sibling
+to `data/api_uploads/`, same non-cleanup symmetry). Both `/api/train`
+and `/api/analyze` now accept `github_url` as an alternative to `repo`
+(exactly one of the two, enforced with a 400 otherwise); a clone's
+contents land directly at its destination with no wrapper folder
+(unlike a zip), so `_resolve_repo_root()` is correctly never applied to
+a clone's output.
+
+**Two real bugs found by actually running this against the live GitHub
+API, not assumed away:**
+1. `urllib.request` sends no `User-Agent` header by default, and
+   GitHub's API returns a bare `403 Forbidden` for requests without
+   one (confirmed directly - `curl`/browsers work because they set one
+   automatically; nothing else about the request was wrong). Fixed by
+   setting an explicit `User-Agent` on the size-check request.
+2. GitHub's unauthenticated REST API is rate-limited to 60
+   requests/hour/IP, and an exhausted quota **also** returns `403`, the
+   same status code as an ambiguous access-denial - confirmed directly
+   against the live API (this sandbox's own quota was already exhausted
+   from earlier development in this same session:
+   `X-RateLimit-Remaining: 0`). Conflating this with a generic failure,
+   or worse a 404 "not found," would mislead a user into thinking a
+   real, accessible repo doesn't exist. Fixed by checking the
+   `X-RateLimit-Remaining` response header and giving rate-limiting its
+   own distinct, honest error message. This only affects the size
+   PRE-check (a heuristic to begin with); it has no effect on the clone
+   itself, which talks to git's own protocol, not this REST API.
+
+Both are covered by tests in `tests/test_github_clone.py` (mocked for
+the unit tests pinning down the exact response-handling logic; a real,
+live clone against `github.com/octocat/Hello-World` gated behind
+`@pytest.mark.real_repo`).
+
+**Part C - settable HF token.** `CodeBERTEmbedder.__init__` gained an
+additive `hf_token` parameter, threaded through
+`generate_embeddings()`/`real_repo_pipeline.embed()`/`IntentEncoder`/
+`PipelineConfig` down to wherever the real embedder actually gets
+constructed - `None` (every existing call site) preserves the exact
+previous implicit-env-var-only behavior. `POST /api/settings/hf-token`
+sets (or, given an empty token, clears) a server-set `httponly`,
+`secure`, `samesite="lax"` cookie - never `document.cookie` from JS, per
+the hard requirement. `GET /api/settings/hf-token` returns only
+`{"has_token": bool}`, computed server-side from whether the cookie
+arrived - the token's value is never echoed back anywhere (confirmed by
+a test that greps every response body for the raw token value). Both
+`/api/train` and `/api/analyze` read the cookie via FastAPI's
+`Cookie(default=None, alias="hf_token")` and pass it through only when
+`embedder="real"`. `hf_token` deliberately never appears in any node's
+`config_fn()` fingerprint dict - those get written verbatim to
+`<output>.meta.json` on disk by `orchestrator.write_meta()`, and a
+secret has no business ending up in a cache-fingerprint file.
+
+`credentials: 'include'` was added to every `fetch()` call in
+`frontend/src/api/client.ts` - without it, the browser sends/accepts
+neither the cookie-setting response nor the cookie on later requests,
+even though CORS already had `allow_credentials=True` with a specific
+origin list (required for this to work at all, and already correctly
+configured from Sub-phase 4). The HF token field lives in `App.tsx`'s
+header, shared across both pages, not duplicated per-page - one token
+per session, one place to set it.
+
+**A genuinely interesting test failure, caught and explained, not
+hidden:** `TestClient`'s default `base_url` is plain `http://testserver`
+- httpx's cookie jar correctly refuses to re-send a `Secure`-flagged
+cookie over that non-HTTPS connection, exactly per spec, which made the
+first version of the roundtrip test fail. This isn't a bug - it's the
+`Secure` flag genuinely working, demonstrated by a real HTTP client
+library, not asserted. Fixed by constructing `TestClient(app,
+base_url="https://testserver")` for the two tests that need a cookie to
+persist across requests, which verifies the backend's own read/write
+logic under a proper secure context. What this does **NOT** verify, and
+what remains genuinely unconfirmed: whether a real browser's special-case
+treatment of `localhost` as a "potentially trustworthy origin" (allowing
+`Secure` cookies over plain `http://localhost`) actually holds in
+practice for this dev setup - I believe it does, based on the spec, but
+that belief is exactly as unverified as it was when first proposed, and
+is not being upgraded here.
+
+#### What I tested for real in this sandbox, with actual commands and output
+
+- Full test suite: `pytest tests/` → **243 passed, 14 deselected**
+  (network-gated `model`/`real_repo` tests not run by default).
+- `pytest tests/test_api.py -m real_repo` → both rewritten job-polling
+  tests pass, including asserting the actual per-epoch log lines
+  (`epoch 1/3`, `epoch 3/3`) appeared - not just that the job finished.
+  **A real bug I introduced and caught myself**: my first edit
+  accidentally left `@pytest.mark.real_repo` on a helper function
+  instead of the test that needed it, silently dropping a test from
+  every `-m real_repo` run; caught because only 1 of the expected 2
+  tests ran, fixed, and both re-verified passing before moving on.
+- `pytest tests/test_github_clone.py -m "not real_repo"` → 15/15 mocked
+  tests pass.
+- `git clone https://github.com/octocat/Hello-World.git` via raw
+  `subprocess.run()`, directly: succeeded in 0.3s, real `.git` present,
+  contents land directly at the destination with no wrapper folder.
+- The live, non-mocked `test_clone_github_repo_against_a_real_tiny_public_repo`
+  test **fails right now** in this sandbox - confirmed as genuine GitHub
+  API rate-limiting from this session's own earlier development traffic
+  (`X-RateLimit-Remaining: 0`), not a bug in the clone logic itself
+  (independently verified working via the raw subprocess test above,
+  and the rate-limit-detection logic independently verified via the
+  mocked tests). This will very likely pass again after the hourly quota
+  resets, or immediately if you run it from a different IP.
+- `npm run build` in `frontend/` → compiles cleanly, zero TypeScript
+  errors, after every client/page/App change in this sub-phase.
+- Checksums of `sample_repo`'s and `tenacity`'s `data/` artifacts
+  confirmed byte-identical before and after all of the above.
+
+#### What still needs your browser - not claimed as working here
+
+- Whether `Secure` cookies actually persist across requests in a real
+  browser on `http://localhost` (see above - my best understanding, not
+  yet confirmed).
+- The live polling UI in `TrainPage.tsx` actually rendering the growing
+  log smoothly, the GitHub-URL radio-button toggle on both pages, and
+  the HF token bar's UX in `App.tsx`.
+- A real end-to-end `POST /api/train` with `github_url` set, through the
+  actual browser UI (the backend wiring for this is tested via the
+  mocked `test_analyze_uses_the_cloned_directory_when_github_url_given`
+  and the real, live clone test above, but not driven through the
+  frontend end to end here).
+
 ## Project completion status
 
 All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased
@@ -2156,22 +2314,27 @@ real, mined supervision from `tenacity`'s own release-note history:
     Two bugs found by that real run were patched - see "Phase 14" for
     the write-up and regression tests.
 15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
-    phases 0-4 complete: Phase 14 bugfixes, `predict_pretrained()`, the
+    phases 0-5 complete: Phase 14 bugfixes, `predict_pretrained()`, the
     model registry (embedder-mismatch hard refusal, automatic held-out
     MRR), the FastAPI backend (`/api/train`, `/api/models`, `/api/analyze`,
-    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), and a full
+    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), a full
     Vite+React+TypeScript frontend (`frontend/`) with client-side graph
     rendering (`react-force-graph-2d`, not Phase 12's static pyvis HTML -
-    see "Phase 15" for the reasoning). All of it now confirmed against a
-    real browser, not just automated tests: CORS actually works through
-    a genuine browser preflight (not just `curl`'s simulation), the
-    graph renders and recolors in place on re-scoring, and the embedder-
-    mismatch 409 refusal (and its bypass) both fired correctly end to
-    end through the UI. That same real-browser session also surfaced one
-    genuine bug automated testing hadn't caught - `/api/train` mishandling
-    a zip with a wrapper folder - found, root-caused, fixed, and given
+    see "Phase 15" for the reasoning), all confirmed against a real
+    browser (Sub-phase 4) - and now (Sub-phase 5) background jobs for
+    `/api/train` with a live per-epoch progress log, a GitHub-URL clone
+    alternative to zip upload (unlocking real git-log mining, two real
+    bugs found and fixed against the live GitHub API - see "Phase 15"),
+    and a settable HF token via a server-set httpOnly/Secure cookie.
+    Sub-phase 4's real-browser session also surfaced one genuine bug
+    automated testing hadn't caught - `/api/train` mishandling a zip
+    with a wrapper folder - found, root-caused, fixed, and given
     regression tests; see "Phase 15" → "Bug found via real browser
-    testing." Sub-phases 5-8 planned.
+    testing." Sub-phase 5's own claims are verified as far as this
+    sandbox allows (full suite, a live subprocess git clone, mocked and
+    live-network tests) but NOT yet confirmed in a real browser - see
+    "Phase 15, Sub-phase 5"'s explicit "what still needs your browser"
+    list. Sub-phases 6-8 planned.
 
 Two open threads remain. Network access to `huggingface.co` is no longer
 the blocker it was in every sandbox this project was previously built in

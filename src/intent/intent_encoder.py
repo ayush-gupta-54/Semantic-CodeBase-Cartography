@@ -23,13 +23,14 @@ class IntentEncoder:
     download just to exercise the encoding/shape logic here.
     """
 
-    def __init__(self, embedder=None):
+    def __init__(self, embedder=None, hf_token=None):
         self._embedder = embedder  # lazy: only build the real one if actually used
+        self._hf_token = hf_token  # Sub-phase 5, Part C - only used if/when the lazy real CodeBERTEmbedder is built
         self.embedding_dim = embedder.embedding_dim if embedder is not None else None
 
     def _get_embedder(self):
         if self._embedder is None:
-            self._embedder = CodeBERTEmbedder()
+            self._embedder = CodeBERTEmbedder(hf_token=self._hf_token)
             self.embedding_dim = self._embedder.embedding_dim
         return self._embedder
 
