@@ -126,7 +126,7 @@ def _check_embedder_mismatch(checkpoint_dir: str, embedder: str, allow_embedder_
         )
 
 
-def score_against_checkpoint(graph, checkpoint_dir: str, intent_text: str, embedder: str) -> list:
+def score_against_checkpoint(graph, checkpoint_dir: str, intent_text: str, embedder: str, hf_token: Optional[str] = None) -> list:
     """Score an already-ingested-and-embedded `graph` (e.g. from
     `load_graph_dataset()`) against `checkpoint_dir`, with no disk I/O of
     its own for ingestion/embedding.
@@ -144,6 +144,20 @@ def score_against_checkpoint(graph, checkpoint_dir: str, intent_text: str, embed
     purpose: a pure scoring function shouldn't also own the "is this
     operation allowed" policy decision.
 
+    `hf_token` (Sub-phase 5, Part C): only used when `embedder == "real"`
+    - this function builds a FRESH `IntentEncoder` on every call (it has
+    to: intent text differs per call), so every real-embedder call needs
+    the token threaded through here too, not just at `/api/analyze` time.
+    Found as a real gap during review: `/api/analyze` correctly threads
+    `hf_token` into the graph's own embedding, but the original version
+    of this function had no way to receive one at all - meaning every
+    `/intent` call for a real-embedder session silently fell back to
+    env-var-only auth, undermining the UI token specifically for the
+    request pattern (repeated intent queries against one session) most
+    likely to accumulate toward `huggingface.co`'s unauthenticated rate
+    limit. Defaults to `None` - fully backward-compatible, matches every
+    existing caller's behavior when no token is available.
+
     Returns: `[(node_id, score), ...]`, as `predict_with_trained_trainer()`
     returns it.
 
@@ -155,7 +169,7 @@ def score_against_checkpoint(graph, checkpoint_dir: str, intent_text: str, embed
     prediction_head = IntentProjectionHead(intent_dim=768, gnn_dim=rgcn_model.layers[-1].self_transform.out_features)
     load_checkpoint(rgcn_model, prediction_head, checkpoint_dir)
 
-    intent_encoder = IntentEncoder() if embedder == "real" else IntentEncoder(embedder=HashEmbedder())
+    intent_encoder = IntentEncoder(hf_token=hf_token) if embedder == "real" else IntentEncoder(embedder=HashEmbedder())
     bundle = InferenceBundle(
         graph=graph, rgcn_model=rgcn_model, prediction_head=prediction_head, intent_encoder=intent_encoder
     )
@@ -170,6 +184,7 @@ def predict_pretrained(
     embedder: str = "real",
     output_html: Optional[str] = None,
     allow_embedder_mismatch: bool = False,
+    hf_token: Optional[str] = None,
 ) -> dict:
     """Ingest + embed ANY repo, score it against an already-trained
     checkpoint, and render the result.
@@ -202,6 +217,11 @@ def predict_pretrained(
             never blocked by this check - there's nothing recorded to
             compare against, so the pre-registry behavior (trust the
             caller) applies unchanged.
+        hf_token: Sub-phase 5, Part C - only used when `embedder ==
+            "real"`, passed through to both the node-embedding step
+            (`real_repo_pipeline.embed()`) and the intent-encoding step
+            (`score_against_checkpoint()`). Defaults to `None` (env-var/
+            cache auto-detection only), fully backward-compatible.
 
     Returns:
         {"predictions": [(node_id, score), ...], "output_html": str}
@@ -220,12 +240,12 @@ def predict_pretrained(
 
     real_repo_pipeline.ingest(source_dir=source_dir, data_root=data_root)
     embedder_obj = None if embedder == "real" else HashEmbedder()
-    real_repo_pipeline.embed(data_root=data_root, repo_root=source_dir, embedder=embedder_obj)
+    real_repo_pipeline.embed(data_root=data_root, repo_root=source_dir, embedder=embedder_obj, hf_token=hf_token)
 
     paths = _paths(data_root)
     graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
 
-    predictions = score_against_checkpoint(graph, checkpoint_dir, intent_text, embedder)
+    predictions = score_against_checkpoint(graph, checkpoint_dir, intent_text, embedder, hf_token=hf_token)
 
     output_html = output_html or os.path.join(data_root, "cartography_map.html")
     render_cartography_map(_graph_data(paths["graph_dir"]), predictions, output_html, title=intent_text)

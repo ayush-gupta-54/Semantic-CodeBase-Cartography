@@ -370,7 +370,11 @@ def analyze(
 
 
 @app.post("/api/analyze/{session_id}/intent")
-def score_intent(session_id: str, request: IntentRequest) -> dict:
+def score_intent(
+    session_id: str,
+    request: IntentRequest,
+    hf_token: Optional[str] = Cookie(default=None, alias=HF_TOKEN_COOKIE_NAME),
+) -> dict:
     """Scores the graph already loaded for `session_id` (from a prior
     `/api/analyze` call) against `request.model_id`, for
     `request.intent_text`. Does NOT re-ingest or re-embed anything -
@@ -387,6 +391,14 @@ def score_intent(session_id: str, request: IntentRequest) -> dict:
     graph at `/api/analyze` time. There's no other valid choice: the
     graph's node embeddings are already fixed by then, so "which
     embedder to use" isn't a decision left to make per intent query.
+
+    `hf_token` (Part C): read from the same httpOnly cookie
+    `/api/analyze`/`/api/train` already use, and passed through to
+    `score_against_checkpoint()`. This endpoint builds a FRESH
+    `IntentEncoder` on every call (it has to - the intent text differs
+    per call), so it needs the token threaded through here too, every
+    time, not just once at `/api/analyze` time - the earlier version of
+    this handler had no way to receive one at all.
     """
     session = SESSIONS.get(session_id)
     if session is None:
@@ -399,7 +411,9 @@ def score_intent(session_id: str, request: IntentRequest) -> dict:
 
     try:
         _check_embedder_mismatch(checkpoint_dir, session.embedder, request.allow_embedder_mismatch)
-        predictions = score_against_checkpoint(session.graph, checkpoint_dir, request.intent_text, session.embedder)
+        predictions = score_against_checkpoint(
+            session.graph, checkpoint_dir, request.intent_text, session.embedder, hf_token=hf_token
+        )
     except EmbedderMismatchError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except FileNotFoundError as exc:

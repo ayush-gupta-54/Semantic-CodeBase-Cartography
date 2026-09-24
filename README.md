@@ -2289,6 +2289,50 @@ is not being upgraded here.
   and the real, live clone test above, but not driven through the
   frontend end to end here).
 
+### Bug found in review, not caught by the sandbox that built this sub-phase - `hf_token` never reached `/intent`
+
+A careful line-by-line re-read of this sub-phase's `hf_token` threading
+(different reviewing session from the one that built it - genuinely a
+second pair of eyes, not the same sandbox re-checking its own work)
+found a real, previously-uncaught gap: `POST /api/analyze` and
+`POST /api/train` both correctly read the `hf_token` cookie and thread
+it through to CodeBERT construction, but `POST /api/analyze/{session_id}
+/intent`'s handler never declared an `hf_token` parameter at all -
+`score_against_checkpoint()` (the function it calls) had no way to
+receive one, full stop.
+
+**Why this matters specifically for `/intent`, not just "one more
+endpoint missed":** `score_against_checkpoint()` builds a fresh
+`IntentEncoder` on every single call (it has to - the intent text
+differs per call), and `/intent` is explicitly the "call this
+repeatedly against one already-analyzed session" endpoint - the entire
+reason `/api/analyze` and `/intent` are split in the first place (see
+Sub-phase 3's design). That makes it exactly the request pattern most
+likely to accumulate toward `huggingface.co`'s unauthenticated rate
+limit over a session, and exactly the one that silently wasn't
+benefiting from a token a person had specifically gone to the UI to
+set.
+
+**Fix:** `score_against_checkpoint()` and `predict_pretrained()` (the
+CLI-facing entry point, for consistency - it had the same gap) both
+gained an additive `hf_token: Optional[str] = None` parameter,
+defaulting to `None` and fully backward-compatible with every existing
+caller. `score_intent()` in `app.py` now reads the same httpOnly cookie
+`/api/analyze`/`/api/train` already read and passes it through.
+Regression test added:
+`test_intent_threads_hf_token_cookie_through_to_scoring()` in
+`tests/test_settings_and_github_source.py` - mocks both the GitHub
+clone and the scoring call (same technique the existing mocked tests in
+that file already use) specifically so this verifies the wiring itself
+without needing a real network clone or a real CodeBERT download.
+
+**Not yet re-verified on real hardware** - this fix was written and
+syntax-checked but not executed, for the same reason nothing else in
+this sub-phase's Part A/B/C could be fully executed in every reviewing
+environment: no `torch`/`fastapi` available in the sandbox that caught
+this gap. Run `pytest tests/test_settings_and_github_source.py -v`
+locally to confirm before trusting this closed.
+
 ## Project completion status
 
 All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased

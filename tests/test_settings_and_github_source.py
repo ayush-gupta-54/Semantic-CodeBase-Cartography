@@ -168,3 +168,44 @@ def test_analyze_uses_the_cloned_directory_when_github_url_given():
         assert mock_clone.call_args.args[0] == "https://github.com/fake/repo"
         data = response.json()
         assert len(data["graph"]["nodes"]) == 8  # sample_repo's known node count
+
+
+# ---------------------------------------------------------------------------
+# Regression: hf_token must reach /intent, not just /analyze and /train
+# ---------------------------------------------------------------------------
+
+
+def test_intent_threads_hf_token_cookie_through_to_scoring():
+    """Regression test for a real gap found in review: `score_intent()`
+    originally had no way to receive the `hf_token` cookie at all, so
+    every `/intent` call for a real-embedder session silently ignored a
+    token set via `POST /api/settings/hf-token` - undermining the UI
+    token specifically for the request pattern (repeated intent queries
+    against one already-analyzed session) most likely to accumulate
+    toward huggingface.co's unauthenticated rate limit, since
+    `score_against_checkpoint()` builds a FRESH `IntentEncoder` on every
+    single call.
+
+    Mocks both `clone_github_repo` (same trick as the test above - avoids
+    a real network clone) and `score_against_checkpoint` (avoids a real
+    CodeBERT download) at the points `app.py` imports them, so this
+    verifies the WIRING - the cookie set here really does reach
+    `score_against_checkpoint()`'s `hf_token` argument - without needing
+    either real network resource.
+    """
+    fresh_client = TestClient(app, base_url="https://testserver")
+    fresh_client.post("/api/settings/hf-token", json={"token": "hf_the_test_token"})
+
+    with patch("src.api.app.clone_github_repo", return_value="sample_repo"):
+        analyze_response = fresh_client.post(
+            "/api/analyze", data={"github_url": "https://github.com/fake/repo", "embedder": "hash"}
+        )
+    session_id = analyze_response.json()["session_id"]
+
+    with patch("src.api.app.score_against_checkpoint", return_value=[("n1", 0.5)]) as mock_score:
+        response = fresh_client.post(
+            f"/api/analyze/{session_id}/intent",
+            json={"model_id": "some/checkpoint/dir", "intent_text": "anything", "allow_embedder_mismatch": True},
+        )
+    assert response.status_code == 200, response.json()
+    assert mock_score.call_args.kwargs.get("hf_token") == "hf_the_test_token"
