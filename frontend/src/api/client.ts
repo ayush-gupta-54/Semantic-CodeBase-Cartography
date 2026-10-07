@@ -1,11 +1,10 @@
 import type {
-  AnalyzeResponse,
   ApiErrorBody,
   HfTokenStatus,
   IntentResponse,
+  JobHandle,
   JobStatus,
   ModelRecord,
-  TrainJobHandle,
 } from './types';
 
 // Vite's own convention (not invented here): VITE_-prefixed env vars are
@@ -111,7 +110,7 @@ export interface TrainParams {
  * in the background; poll pollJob()/getJob() below for progress and the
  * eventual ModelRecord. This function itself resolves fast regardless of
  * how long training takes. */
-export async function trainModel(params: TrainParams): Promise<TrainJobHandle> {
+export async function trainModel(params: TrainParams): Promise<JobHandle> {
   if (!params.repo === !params.githubUrl) {
     throw new Error('trainModel: exactly one of repo or githubUrl must be provided.');
   }
@@ -124,13 +123,15 @@ export async function trainModel(params: TrainParams): Promise<TrainJobHandle> {
   formData.append('lr', String(params.lr));
   formData.append('max_nodes', String(params.maxNodes));
   formData.append('test_fraction', String(params.testFraction));
-  return uploadFormData<TrainJobHandle>('/api/train', formData);
+  return uploadFormData<JobHandle>('/api/train', formData);
 }
 
 /** GET /api/jobs/{job_id} - one poll. See pollJob() for the repeated-
- * polling convenience most callers actually want. */
-export async function getJob(jobId: string): Promise<JobStatus> {
-  return apiFetch<JobStatus>(`/api/jobs/${jobId}`);
+ * polling convenience most callers actually want. `T` is the job's
+ * `result` type - ModelRecord for a train job, AnalyzeResponse for an
+ * analyze job (see types.ts's JobStatus). */
+export async function getJob<T>(jobId: string): Promise<JobStatus<T>> {
+  return apiFetch<JobStatus<T>>(`/api/jobs/${jobId}`);
 }
 
 /** Polls GET /api/jobs/{job_id} every `intervalMs` until status is
@@ -139,18 +140,33 @@ export async function getJob(jobId: string): Promise<JobStatus> {
  * rather than only seeing the end state. Returns the final JobStatus.
  * `intervalMs` defaults to 1500ms - frequent enough to feel live for a
  * training run that takes minutes, without hammering the backend. */
-export async function pollJob(
+export async function pollJob<T>(
   jobId: string,
-  onUpdate: (job: JobStatus) => void,
+  onUpdate: (job: JobStatus<T>) => void,
   intervalMs = 1500,
-): Promise<JobStatus> {
+): Promise<JobStatus<T>> {
   // eslint-disable-next-line no-constant-condition
   while (true) {
-    const job = await getJob(jobId);
+    const job = await getJob<T>(jobId);
     onUpdate(job);
     if (job.status === 'done' || job.status === 'failed') return job;
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
+}
+
+/** A failed job's `error` is `"<message>\n\n<python traceback>"` (see
+ * src/api/jobs.py's JobStore._run_worker) - right for a developer reading
+ * the raw GET /api/jobs/{job_id} JSON, wrong for a `<p className="error">`
+ * a user reads. This returns just the message part. It splits on the
+ * traceback's own header line rather than on the first blank line, so a
+ * message that itself contains a blank line (e.g. multi-paragraph `git
+ * clone` stderr) isn't cut short. The full text is still available from
+ * the job endpoint. Matters most for GitHub failures ("not found (404)",
+ * "exceeds the size limit"), which became job failures - not one-line
+ * 400s - when the clone moved into the job. */
+export function jobErrorSummary(error: string): string {
+  const tracebackStart = error.indexOf('\n\nTraceback (most recent call last):');
+  return (tracebackStart === -1 ? error : error.slice(0, tracebackStart)).trim();
 }
 
 /** GET /api/models */
@@ -170,11 +186,15 @@ export interface AnalyzeParams {
  * model's own recorded embedder the registry has - see
  * queryIntent()'s allowEmbedderMismatch note).
  *
- * Same repo-vs-githubUrl exclusivity as trainModel() above. Analyze
- * stays synchronous (no job_id) - see src/api/app.py's module docstring
- * for why: it's fast enough in practice not to need Sub-phase 5's job
- * queue, which is scoped to /api/train only. */
-export async function analyzeRepo(params: AnalyzeParams): Promise<AnalyzeResponse> {
+ * Same repo-vs-githubUrl exclusivity as trainModel() above, and the same
+ * job pattern: returns a job_id immediately (202); poll
+ * pollJob<AnalyzeResponse>() for progress and, once 'done', the
+ * AnalyzeResponse (session_id + graph) as the job's `result`. It used to
+ * be synchronous, but a GitHub-URL analyze with the real embedder (clone
+ * + full CodeBERT load) gave no feedback for long enough to look hung.
+ * It shares the backend's single job queue with /api/train, so it can
+ * sit in 'queued' behind a training run. */
+export async function analyzeRepo(params: AnalyzeParams): Promise<JobHandle> {
   if (!params.repo === !params.githubUrl) {
     throw new Error('analyzeRepo: exactly one of repo or githubUrl must be provided.');
   }
@@ -182,7 +202,7 @@ export async function analyzeRepo(params: AnalyzeParams): Promise<AnalyzeRespons
   if (params.repo) formData.append('repo', params.repo);
   if (params.githubUrl) formData.append('github_url', params.githubUrl);
   formData.append('embedder', params.embedder);
-  return uploadFormData<AnalyzeResponse>('/api/analyze', formData);
+  return uploadFormData<JobHandle>('/api/analyze', formData);
 }
 
 /** POST /api/analyze/{session_id}/intent. `allowEmbedderMismatch` maps

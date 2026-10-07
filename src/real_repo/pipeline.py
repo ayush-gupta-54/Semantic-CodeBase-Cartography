@@ -63,7 +63,7 @@ def _count_by_key(items, key):
     return counts
 
 
-def embed(data_root=DEFAULT_DATA_ROOT, repo_root=DEFAULT_SOURCE_DIR, embedder=None, hf_token=None):
+def embed(data_root=DEFAULT_DATA_ROOT, repo_root=DEFAULT_SOURCE_DIR, embedder=None, hf_token=None, log_fn=None):
     """Phase 4: nodes.json -> embeddings.npy under `data_root`/embeddings/.
 
     `embedder=None` (the default) uses the real CodeBERTEmbedder, which
@@ -71,10 +71,17 @@ def embed(data_root=DEFAULT_DATA_ROOT, repo_root=DEFAULT_SOURCE_DIR, embedder=No
     object matching its .embed_batch()/.embedding_dim contract) for the
     offline path - see README.md's "Network-Aware Modularity" note.
     `hf_token` (Sub-phase 5, Part C) is only used when `embedder=None`.
+    `log_fn` is forwarded to `generate_embeddings()` for per-batch progress
+    (see its docstring); `None` is a no-op.
     """
     paths = _paths(data_root)
     node_ids, matrix, stats = generate_embeddings(
-        graph_dir=paths["graph_dir"], repo_root=repo_root, embedder=embedder, progress=False, hf_token=hf_token
+        graph_dir=paths["graph_dir"],
+        repo_root=repo_root,
+        embedder=embedder,
+        progress=False,
+        hf_token=hf_token,
+        log_fn=log_fn,
     )
     store = EmbeddingStore(paths["embedding_dir"])
     store.save(node_ids, matrix)

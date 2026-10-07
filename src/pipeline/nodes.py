@@ -261,7 +261,11 @@ def _build_embed_node(cfg: PipelineConfig, log_fn=None) -> Node:
             log_fn(f"[embed] embedding nodes ({cfg.embedder}) ...")
         embedder = None if cfg.embedder == "real" else HashEmbedder()
         real_repo_pipeline.embed(
-            data_root=cfg.data_root, repo_root=cfg.source_dir, embedder=embedder, hf_token=cfg.hf_token
+            data_root=cfg.data_root,
+            repo_root=cfg.source_dir,
+            embedder=embedder,
+            hf_token=cfg.hf_token,
+            log_fn=log_fn,
         )
         if log_fn:
             log_fn("[embed] done")

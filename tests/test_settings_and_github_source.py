@@ -6,6 +6,7 @@ exactly like a browser would (set on one request, sent automatically on
 the next), which is what makes it possible to test Part C's cookie flow
 at all without a real browser.
 """
+import time
 from unittest.mock import patch
 
 import pytest
@@ -16,8 +17,34 @@ fastapi = pytest.importorskip("fastapi", reason="src.api.app requires fastapi + 
 from fastapi.testclient import TestClient  # noqa: E402
 
 from src.api.app import app  # noqa: E402
+from src.api.github_clone import GithubCloneError  # noqa: E402
 
 client = TestClient(app)
+
+
+def _poll_job_until_done(http_client, job_id: str, timeout_seconds: float = 120.0) -> dict:
+    """Polls GET /api/jobs/{job_id} until 'done'/'failed' (or raises on
+    timeout). Same logic as `tests/test_api.py`'s helper of the same name,
+    but takes the client explicitly - one test below uses its own
+    cookie-carrying `fresh_client`. Duplicated rather than shared: a
+    shared helper would mean importing across test modules, whose
+    behavior depends on pytest's import mode, for ~10 lines.
+
+    IMPORTANT for any test that mocks `src.api.app.clone_github_repo`:
+    call this INSIDE the `with patch(...)` block. The clone now runs on
+    the background worker thread, AFTER the POST has already returned
+    202 - so a patch that exits with the POST would silently stop
+    mocking before the clone ever runs, and the test would attempt a real
+    network clone instead."""
+    deadline = time.time() + timeout_seconds
+    while time.time() < deadline:
+        response = http_client.get(f"/api/jobs/{job_id}")
+        assert response.status_code == 200
+        job = response.json()
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(0.2)
+    raise AssertionError(f"job {job_id} did not finish within {timeout_seconds}s")
 
 
 # ---------------------------------------------------------------------------
@@ -101,7 +128,9 @@ def test_clearing_hf_token_with_empty_string():
 # The actual live-clone path is covered by tests/test_github_clone.py's
 # @pytest.mark.real_repo test; these confirm /api/train and /api/analyze
 # wire the choice correctly WITHOUT needing real network, by mocking
-# clone_github_repo at the point app.py imports it.
+# clone_github_repo at the point app.py imports it. Since the clone now
+# runs inside a background job, these tests poll the job - inside the
+# patch block - instead of reading the POST response directly.
 # ---------------------------------------------------------------------------
 
 
@@ -155,19 +184,69 @@ def test_analyze_rejects_an_invalid_github_url_before_cloning():
 
 
 def test_analyze_uses_the_cloned_directory_when_github_url_given():
-    """Confirms the wiring end to end - _resolve_source() really does
-    call clone_github_repo() and feed ITS return value into ingest(),
-    not a stale/ignored path - by mocking the clone to point at
-    sample_repo instead of doing a real network clone."""
+    """Confirms the wiring end to end - the analyze job really does call
+    clone_github_repo() (as its first step, on the worker thread) and
+    feed ITS return value into ingest(), not a stale/ignored path - by
+    mocking the clone to point at sample_repo instead of doing a real
+    network clone. Polls INSIDE the patch block - see
+    `_poll_job_until_done()`'s note for why that's required."""
     with patch("src.api.app.clone_github_repo", return_value="sample_repo") as mock_clone:
         response = client.post(
             "/api/analyze", data={"github_url": "https://github.com/fake/repo", "embedder": "hash"}
         )
-        assert response.status_code == 200, response.json()
+        assert response.status_code == 202, response.text
+        job = _poll_job_until_done(client, response.json()["job_id"])
+        assert job["status"] == "done", job["error"]
         assert mock_clone.call_count == 1
         assert mock_clone.call_args.args[0] == "https://github.com/fake/repo"
-        data = response.json()
-        assert len(data["graph"]["nodes"]) == 8  # sample_repo's known node count
+        assert len(job["result"]["graph"]["nodes"]) == 8  # sample_repo's known node count
+        assert any(line.startswith("[clone]") for line in job["log"])  # the clone is visible in the progress log
+
+
+def test_train_rejects_an_invalid_github_url_before_cloning():
+    """Same as the analyze version above: a malformed / non-github.com URL
+    is still an immediate, synchronous 400 - only the network-dependent
+    part of cloning moved into the job - and no clone is ever attempted."""
+    with patch("src.api.app.clone_github_repo") as mock_clone:
+        response = client.post("/api/train", data={"github_url": "https://gitlab.com/not/github", "embedder": "hash"})
+    assert response.status_code == 400
+    assert "github.com" in response.json()["detail"]
+    assert mock_clone.call_count == 0
+
+
+def test_analyze_wellformed_url_whose_clone_fails_becomes_a_failed_job_not_a_400():
+    """The other half of the invalid-URL split: a URL that PASSES the
+    synchronous shape check but can't actually be cloned (repo doesn't
+    exist, too big, clone timeout...) can't be a 400 any more - the clone
+    now happens after the 202 has been sent - so it must surface as a
+    failed JOB carrying the GithubCloneError's message."""
+    message = "github.com/nobody/nothing not found (404) - check the URL and that it's public."
+    with patch("src.api.app.clone_github_repo", side_effect=GithubCloneError(message)):
+        response = client.post(
+            "/api/analyze", data={"github_url": "https://github.com/nobody/nothing", "embedder": "hash"}
+        )
+        assert response.status_code == 202, response.text
+        job = _poll_job_until_done(client, response.json()["job_id"])
+    assert job["status"] == "failed"
+    assert message in job["error"]
+    assert job["result"] is None
+    assert any(line.startswith("[clone]") for line in job["log"])
+
+
+def test_train_wellformed_url_whose_clone_fails_becomes_a_failed_job_not_a_400():
+    """Same as above for /api/train - the clone moved into the job for
+    BOTH endpoints, and a failing clone must stop the job before any
+    ingest/embed/mine/train work starts."""
+    message = "github.com/nobody/nothing not found (404) - check the URL and that it's public."
+    with patch("src.api.app.clone_github_repo", side_effect=GithubCloneError(message)):
+        response = client.post(
+            "/api/train", data={"github_url": "https://github.com/nobody/nothing", "embedder": "hash"}
+        )
+        assert response.status_code == 202, response.text
+        job = _poll_job_until_done(client, response.json()["job_id"])
+    assert job["status"] == "failed"
+    assert message in job["error"]
+    assert job["result"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -187,7 +266,8 @@ def test_intent_threads_hf_token_cookie_through_to_scoring():
     single call.
 
     Mocks both `clone_github_repo` (same trick as the test above - avoids
-    a real network clone) and `score_against_checkpoint` (avoids a real
+    a real network clone; /api/analyze is now a job, so the session_id
+    comes from the finished job's result) and `score_against_checkpoint` (avoids a real
     CodeBERT download) at the points `app.py` imports them, so this
     verifies the WIRING - the cookie set here really does reach
     `score_against_checkpoint()`'s `hf_token` argument - without needing
@@ -200,7 +280,11 @@ def test_intent_threads_hf_token_cookie_through_to_scoring():
         analyze_response = fresh_client.post(
             "/api/analyze", data={"github_url": "https://github.com/fake/repo", "embedder": "hash"}
         )
-    session_id = analyze_response.json()["session_id"]
+        assert analyze_response.status_code == 202, analyze_response.text
+        # Poll INSIDE the patch - the clone runs on the worker thread after the 202 (see _poll_job_until_done).
+        job = _poll_job_until_done(fresh_client, analyze_response.json()["job_id"])
+    assert job["status"] == "done", job["error"]
+    session_id = job["result"]["session_id"]
 
     with patch("src.api.app.score_against_checkpoint", return_value=[("n1", 0.5)]) as mock_score:
         response = fresh_client.post(

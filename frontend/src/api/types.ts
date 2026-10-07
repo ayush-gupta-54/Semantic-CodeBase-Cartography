@@ -46,7 +46,12 @@ export interface GraphData {
   edges: GraphEdge[];
 }
 
-/** POST /api/analyze's response. */
+/** What a FINISHED POST /api/analyze job carries as its `result` (see
+ * JobStatus below) - the shape POST /api/analyze used to return
+ * synchronously, before it moved onto the same job queue as /api/train.
+ * It is NOT a ModelRecord: a train job's result and an analyze job's
+ * result are different shapes behind the same GET /api/jobs/{job_id}
+ * endpoint, which is why JobStatus is generic over it. */
 export interface AnalyzeResponse {
   session_id: string;
   embedder: 'hash' | 'real';
@@ -75,23 +80,33 @@ export interface IntentResponse {
   predictions: Prediction[];
 }
 
-/** POST /api/train's response, Sub-phase 5 onward - see src/api/jobs.py.
- * The old synchronous ModelRecord response is gone; poll GET
+/** POST /api/train's AND POST /api/analyze's response - both return just
+ * a job_id immediately (202) and do their work in the background; see
+ * src/api/jobs.py. The old synchronous responses are gone; poll GET
  * /api/jobs/{job_id} (JobStatus below) for progress and the eventual
  * result. */
-export interface TrainJobHandle {
+export interface JobHandle {
   job_id: string;
 }
 
 /** GET /api/jobs/{job_id}'s response. `log` is a growing, append-only
- * list of plain progress lines (see src/pipeline/nodes.py's `log_fn`
- * calls) - rendered as-is, not parsed into anything more structured;
- * `result` is only non-null once `status === 'done'`. */
-export interface JobStatus {
+ * list of plain progress lines (see src/pipeline/nodes.py's and
+ * src/api/app.py's `log_fn` calls) - rendered as-is, not parsed into
+ * anything more structured; `result` is only non-null once
+ * `status === 'done'`.
+ *
+ * `TResult` is whatever the kind of job you submitted produces -
+ * `JobStatus<ModelRecord>` for /api/train, `JobStatus<AnalyzeResponse>`
+ * for /api/analyze. The backend doesn't tag a job with its kind (one
+ * shared queue, one shared endpoint), so the caller - which knows what
+ * it submitted - supplies the type. There is deliberately no default:
+ * an unparameterized JobStatus would let a train result be read as an
+ * analyze result without the compiler noticing. */
+export interface JobStatus<TResult> {
   job_id: string;
   status: 'queued' | 'running' | 'done' | 'failed';
   log: string[];
-  result: ModelRecord | null;
+  result: TResult | null;
   error: string | null;
 }
 

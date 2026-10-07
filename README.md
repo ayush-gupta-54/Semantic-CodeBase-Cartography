@@ -2333,6 +2333,87 @@ environment: no `torch`/`fastapi` available in the sandbox that caught
 this gap. Run `pytest tests/test_settings_and_github_source.py -v`
 locally to confirm before trusting this closed.
 
+### Sub-phase 5 follow-up: `/api/analyze` onto the job queue
+
+**Why:** a real user pain, not a hypothetical one - analyzing via GitHub
+URL with `embedder=real` (clone + full CodeBERT load, all synchronous)
+produced zero feedback for long enough to look hung. Sub-phase 5 had
+deliberately left `/api/analyze` synchronous as "fast enough in practice";
+that turned out to be false for exactly this combination.
+
+**What changed:**
+
+- `POST /api/analyze` now returns `{"job_id"}` (202) immediately and does
+  clone (for a URL) -> ingest -> embed -> session creation on the same
+  `src/api/jobs.py` worker `/api/train` uses. `GET /api/jobs/{job_id}`
+  serves both. An analyze job's `result` is the old synchronous response
+  shape - `{session_id, embedder, graph}` - not a `ModelRecord`. `jobs.py`
+  itself had docstring-only changes; `log_fn` is reused as-is.
+- **The clone moved into the job for BOTH `/api/analyze` and `/api/train`**
+  (train had the identical blocking-clone problem). A zip upload is still
+  extracted on the request thread, because the `UploadFile` is closed once
+  the handler returns. `_resolve_source()` became `_prepare_source()`,
+  which returns a `resolve(log_fn)` callable run as the job's first step.
+  Train's `PipelineConfig`/`build_nodes()` are now built inside the job,
+  since `source_dir` isn't known until the clone finishes.
+- `generate_embeddings()` gained an additive `log_fn` (default `None`, a
+  no-op): one line before the real CodeBERT model loads (that load happens
+  *before* any batch and is the longest silent stretch), then one line per
+  batch. Threaded through `real_repo_pipeline.embed()` and the train DAG's
+  embed node, so both flows get it.
+- Frontend: `AnalyzePage.tsx` now submits, then polls (`pollJob`) and reads
+  the session from the finished job's `result`, with the same live log
+  block `TrainPage` has. `JobStatus` is generic over the result type
+  (`JobStatus<ModelRecord>` / `JobStatus<AnalyzeResponse>`); `TrainJobHandle`
+  was renamed `JobHandle`. A failed job's error is shown without its Python
+  traceback (`jobErrorSummary()` in `client.ts`).
+
+**Design consequences worth knowing:**
+
+- **One shared queue.** An analyze submitted while a training run is in
+  progress waits in `queued` status behind it. The "waiting" placeholder
+  on both pages now says so.
+- **Two different invalid-GitHub-URL behaviors now.** A malformed or
+  non-github.com URL is still an immediate synchronous 400 (the shape check
+  is a pure regex - no network - so it stays on the request thread). A
+  well-formed URL that can't actually be cloned (repo not found, too large,
+  rate-limited size check, clone timeout) can no longer be a 400, because
+  the 202 has already been sent: it surfaces as a `failed` job whose `error`
+  carries the same `GithubCloneError` message.
+- **Clone progress is coarse.** `clone_github_repo()` captures `git
+  clone`'s output rather than streaming it, so the log shows "cloning ..."
+  then "done" with nothing in between. That is still a visible `running`
+  state instead of a frozen button, but it is not a progress bar.
+- **`/api/analyze/{session_id}/intent` is unchanged and still
+  synchronous.** For `embedder=real`, `score_against_checkpoint()` builds a
+  fresh `IntentEncoder` per call whose CodeBERT is loaded lazily on first
+  `encode()` - so each real-embedder intent query likely pays a model load.
+  That is read from the code, not measured; see the status list below.
+
+**Supersedes:** Sub-phase 3's "Explicitly synchronous, not silently made
+async" note (for `/api/analyze`), and Sub-phase 4's "Synchronous wait UX"
+note (for the Analyze page).
+
+**Verification status - not yet confirmed on real hardware:**
+
+- Built without `fastapi`/`torch`/`pytest` installed, so the pytest suite
+  has NOT been run against these changes. What was run: the embedder
+  `log_fn` chain (real `generate_embeddings`, only the `torch`/
+  `transformers` imports stubbed); the real `app.py` + `jobs.py` +
+  `sessions.py` + `zip_utils.py` + `github_clone.py` driven through the
+  real handlers with `fastapi` and the ML modules stubbed (clone-failure
+  -> failed job, malformed URL -> 400, shared-queue ordering, result
+  shapes); and a TypeScript type-check of the changed frontend files
+  against hand-written `react` stubs.
+- Still to confirm: the full `pytest` run; the Analyze page's polling UI in
+  a real browser; both invalid-GitHub-URL paths (malformed -> inline error;
+  well-formed-but-nonexistent -> failed job message) on Train and Analyze;
+  an analyze submitted during a training run showing `queued` then
+  proceeding; and how long `Score intent` takes with `embedder=real`.
+- **Deferred, unchanged:** the React "uncontrolled input became controlled"
+  console warning is not fixed - the real component stack from the browser
+  console is needed first rather than patching a guess.
+
 ## Project completion status
 
 All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased

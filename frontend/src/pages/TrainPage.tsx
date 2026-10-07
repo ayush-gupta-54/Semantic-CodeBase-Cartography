@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ApiError, pollJob, trainModel } from '../api/client';
+import { ApiError, jobErrorSummary, pollJob, trainModel } from '../api/client';
 import type { JobStatus, ModelRecord } from '../api/types';
 
 const DEFAULTS = { embedder: 'hash' as const, epochs: 30, seed: 42, lr: 0.001, maxNodes: 10, testFraction: 0.3 };
@@ -26,7 +26,7 @@ export function TrainPage() {
 
   const [isTraining, setIsTraining] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [job, setJob] = useState<JobStatus | null>(null);
+  const [job, setJob] = useState<JobStatus<ModelRecord> | null>(null);
   const [result, setResult] = useState<ModelRecord | null>(null);
 
   async function handleSubmit(event: React.FormEvent) {
@@ -57,11 +57,11 @@ export function TrainPage() {
       // pollJob() resolves only once the job reaches 'done'/'failed', but
       // calls onUpdate on every intermediate poll too - that's what
       // drives the live-growing log below, not the final return value.
-      const finalJob = await pollJob(handle.job_id, (update) => setJob(update));
+      const finalJob = await pollJob<ModelRecord>(handle.job_id, (update) => setJob(update));
       if (finalJob.status === 'done' && finalJob.result) {
         setResult(finalJob.result);
       } else {
-        setError(finalJob.error ?? 'Training failed with no error message.');
+        setError(finalJob.error ? jobErrorSummary(finalJob.error) : 'Training failed with no error message.');
       }
     } catch (err) {
       // ApiError carries the backend's actual HTTPException detail - see
@@ -182,7 +182,7 @@ export function TrainPage() {
           <h3>
             Job status: <code>{job.status}</code>
           </h3>
-          <pre>{job.log.join('\n') || '(waiting for the job to start - it may be queued behind another training run)'}</pre>
+          <pre>{job.log.join('\n') || '(waiting for the job to start - it may be queued behind another training or analysis job)'}</pre>
         </div>
       )}
 

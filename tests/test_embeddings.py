@@ -17,6 +17,7 @@ import tempfile
 import numpy as np
 import pytest
 
+import src.embeddings.node_embedder as node_embedder_module
 from src.embeddings.embedding_store import EmbeddingStore, EmbeddingStoreError
 from src.embeddings.node_embedder import NodeEmbedderError, generate_embeddings, load_nodes
 from src.embeddings.text_builder import _FileCache, build_node_text, index_edges_by_target
@@ -180,6 +181,66 @@ def test_generate_embeddings_row_order_matches_node_id_order():
         graph_dir=SAMPLE_REPO_GRAPH_DIR, embedder=FakeEmbedder(), progress=False
     )
     assert node_ids == expected_ids
+
+
+def test_generate_embeddings_reports_per_batch_progress_via_log_fn():
+    """Phase 15 follow-up: `log_fn` gets one line before the batches and
+    one per embedded batch - what lets a background job's log show an
+    `embedder="real"` run advancing instead of looking hung."""
+    with open(os.path.join(SAMPLE_REPO_GRAPH_DIR, "nodes.json")) as f:
+        total = len(json.load(f))
+    lines = []
+    generate_embeddings(
+        graph_dir=SAMPLE_REPO_GRAPH_DIR,
+        embedder=FakeEmbedder(embedding_dim=16),
+        batch_size=3,
+        progress=False,
+        log_fn=lines.append,
+    )
+    assert lines[0] == f"[embed] embedding {total} nodes in batches of 3 ..."
+    assert lines[1:] == [f"[embed] {min(start + 3, total)}/{total} nodes" for start in range(0, total, 3)]
+    # an injected embedder never triggers the real model load, so no load line
+    assert not any("loading CodeBERT" in line for line in lines)
+
+
+def test_generate_embeddings_log_fn_does_not_change_the_result():
+    without_log = generate_embeddings(
+        graph_dir=SAMPLE_REPO_GRAPH_DIR, embedder=FakeEmbedder(embedding_dim=16), batch_size=3, progress=False
+    )
+    with_log = generate_embeddings(
+        graph_dir=SAMPLE_REPO_GRAPH_DIR,
+        embedder=FakeEmbedder(embedding_dim=16),
+        batch_size=3,
+        progress=False,
+        log_fn=lambda line: None,
+    )
+    assert with_log[0] == without_log[0]
+    assert np.array_equal(with_log[1], without_log[1])
+    assert with_log[2] == without_log[2]
+
+
+def test_generate_embeddings_logs_model_load_before_constructing_the_real_embedder(monkeypatch):
+    """The real CodeBERT load (possibly a first-run download) happens BEFORE
+    any batch runs and is the longest silent stretch for embedder="real" -
+    so its log line must come out BEFORE the constructor is invoked, not
+    after. Uses a spy in place of CodeBERTEmbedder: no model download."""
+    events = []
+
+    class SpyEmbedder(FakeEmbedder):
+        def __init__(self, hf_token=None):
+            events.append(("construct", hf_token))
+            super().__init__(embedding_dim=8)
+
+    monkeypatch.setattr(node_embedder_module, "CodeBERTEmbedder", SpyEmbedder)
+    generate_embeddings(
+        graph_dir=SAMPLE_REPO_GRAPH_DIR,
+        embedder=None,
+        progress=False,
+        hf_token="hf_spy_token",
+        log_fn=lambda line: events.append(("log", line)),
+    )
+    assert events[0][0] == "log" and "loading CodeBERT" in events[0][1]
+    assert events[1] == ("construct", "hf_spy_token")  # the token still reaches the constructor
 
 
 def test_load_nodes_missing_file_raises():

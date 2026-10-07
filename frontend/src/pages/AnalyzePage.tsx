@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ApiError, analyzeRepo, listModels, queryIntent } from '../api/client';
-import type { AnalyzeResponse, ModelRecord, Prediction } from '../api/types';
+import { ApiError, analyzeRepo, jobErrorSummary, listModels, pollJob, queryIntent } from '../api/client';
+import type { AnalyzeResponse, JobStatus, ModelRecord, Prediction } from '../api/types';
 import { GraphView } from '../components/GraphView';
 
 /**
- * Repo upload -> POST /api/analyze (ingest+embed, returns a session_id +
- * graph JSON) -> model dropdown (GET /api/models) -> intent text box ->
+ * Repo upload (zip OR github.com URL) -> POST /api/analyze, which returns
+ * a job_id immediately (same job-queue pattern as TrainPage) - the clone
+ * (for a URL), ingest and embed run on the backend's background worker,
+ * and this page polls GET /api/jobs/{job_id} to show the live progress
+ * log until the job's `result` (a session_id + graph JSON) arrives ->
+ * model dropdown (GET /api/models) -> intent text box ->
  * POST /api/analyze/{session_id}/intent, re-scoring the SAME session
  * repeatedly without re-uploading (see src/api/sessions.py's whole
  * reason for existing). The graph is rendered client-side from JSON via
@@ -21,6 +25,7 @@ export function AnalyzePage() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzeError, setAnalyzeError] = useState<string | null>(null);
   const [session, setSession] = useState<AnalyzeResponse | null>(null);
+  const [job, setJob] = useState<JobStatus<AnalyzeResponse> | null>(null);
 
   const [models, setModels] = useState<ModelRecord[]>([]);
   const [modelsError, setModelsError] = useState<string | null>(null);
@@ -54,14 +59,31 @@ export function AnalyzePage() {
     setAnalyzeError(null);
     setSession(null);
     setPredictions(null);
+    setJob(null);
     try {
-      const response = await analyzeRepo({
+      const handle = await analyzeRepo({
         repo: sourceType === 'zip' ? repo : null,
         githubUrl: sourceType === 'github' ? githubUrl.trim() : null,
         embedder,
       });
-      setSession(response);
+      // Same poll-then-read pattern as TrainPage: pollJob() resolves only
+      // once the job is 'done'/'failed' but calls onUpdate on every poll,
+      // which is what drives the live log below. The session + graph come
+      // from the finished job's `result` - NOT from the POST response,
+      // which is now just {job_id}.
+      const finalJob = await pollJob<AnalyzeResponse>(handle.job_id, (update) => setJob(update));
+      if (finalJob.status === 'done' && finalJob.result) {
+        setSession(finalJob.result);
+      } else {
+        setAnalyzeError(finalJob.error ? jobErrorSummary(finalJob.error) : 'Analysis failed with no error message.');
+      }
     } catch (err) {
+      // Request-level failures only - a malformed github.com URL or an
+      // unsafe/invalid zip (400, before any job exists), or a network
+      // error. A job that was created and then FAILED (e.g. a well-formed
+      // URL whose repo doesn't exist, or whose clone/embed errored) is
+      // not an ApiError - it's the normal 'failed' status handled in the
+      // try block above.
       setAnalyzeError(err instanceof ApiError ? err.message : String(err));
     } finally {
       setIsAnalyzing(false);
@@ -149,9 +171,20 @@ export function AnalyzePage() {
           </select>
         </label>
         <button type="submit" disabled={isAnalyzing}>
-          {isAnalyzing ? 'Analyzing… (ingest + embed)' : 'Analyze'}
+          {isAnalyzing ? 'Analyzing…' : 'Analyze'}
         </button>
       </form>
+
+      {job && (
+        <div className="job-log">
+          <h3>
+            Job status: <code>{job.status}</code>
+          </h3>
+          <pre>
+            {job.log.join('\n') || '(waiting for the job to start - it may be queued behind another training or analysis job)'}
+          </pre>
+        </div>
+      )}
 
       {analyzeError && <p className="error">{analyzeError}</p>}
 

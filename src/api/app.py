@@ -11,10 +11,13 @@ Four endpoints:
                                                 returns the registered
                                                 model's record
     GET  /api/models                         -> ModelRegistry().list()
-    POST /api/analyze                        -> ingest+embed only, on ANY
-                                                uploaded repo (no .git
-                                                needed) - returns a
-                                                session_id + the graph
+    POST /api/analyze                        -> enqueues ingest+embed only,
+                                                on ANY uploaded repo (no .git
+                                                needed), as a background job
+                                                (202 + job_id). The finished
+                                                job's `result` is the
+                                                session_id + the graph - see
+                                                GET /api/jobs/{job_id}
     POST /api/analyze/{session_id}/intent    -> scores the SAME already-
                                                 loaded graph against a
                                                 chosen model - no re-
@@ -32,15 +35,24 @@ once and stashes the resulting graph in `src.api.sessions.SESSIONS`;
 directly against that cached graph - one forward pass per intent query,
 not a full re-ingest.
 
-**Synchronous by design, stated explicitly per the Sub-phase 3 brief:**
-every handler below is defined with `def`, not `async def`. FastAPI/
+**Handlers are sync `def`; the slow ones return a job, not a result.**
+Every handler below is defined with `def`, not `async def`. FastAPI/
 Starlette dispatches a sync `def` handler to a worker thread from its
-own thread pool automatically - so a request genuinely blocks until the
-full ingest/embed/train/score completes (a `POST /api/train` call can
-take minutes), while the server can still handle other concurrent
-requests on separate threads. This is deliberately NOT converted to a
-background-job-plus-polling pattern here - that's Sub-phase 5's job, not
-smuggled in early without saying so.
+own thread pool automatically, so the server can handle other requests
+on separate threads while one is busy. Sub-phase 3 originally let
+`/api/train` and `/api/analyze` block for their whole run; Sub-phase 5
+moved `/api/train` onto the background job queue (`src.api.jobs`), and
+`/api/analyze` has now followed it - an analyze of a GitHub URL with the
+real embedder (clone + full CodeBERT load) gave no feedback for long
+enough to look hung. Both now do only what MUST happen while the request
+is open (validate the form, extract an uploaded zip - see
+`_prepare_source()`), enqueue the rest, and return `{"job_id"}` (202);
+the client polls `GET /api/jobs/{job_id}`. Both share the one `JOBS`
+queue, so they run one at a time, in submission order.
+
+`/api/analyze/{session_id}/intent` and `/api/models` stay plain
+synchronous calls: `/intent` scores an already-loaded graph and never
+re-ingests or re-embeds it (see that handler's docstring).
 
 **Zip upload safety:** every upload goes through
 `src.api.zip_utils.safe_extract_zip()`, never a bare
@@ -53,13 +65,17 @@ import os
 import shutil
 import tempfile
 import uuid
-from typing import Optional
+from typing import Callable, Optional
 
 from fastapi import Cookie, FastAPI, File, Form, HTTPException, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from src.api.github_clone import GithubCloneError, clone_github_repo
+from src.api.github_clone import (  # noqa: SLF001 - _parse_github_url is a pure-regex helper reused here for
+    GithubCloneError,               # synchronous URL-shape validation; same internal-helper reuse pattern as
+    _parse_github_url,              # _check_embedder_mismatch / _graph_data below
+    clone_github_repo,
+)
 from src.api.jobs import JOBS
 from src.api.sessions import SESSIONS
 from src.api.zip_utils import UnsafeZipError, safe_extract_zip
@@ -188,36 +204,68 @@ def _save_and_extract_upload(repo: UploadFile, prefix: str) -> str:
     return _resolve_repo_root(extract_dir)
 
 
-def _resolve_source(repo: Optional[UploadFile], github_url: Optional[str], prefix: str) -> str:
+def _prepare_source(repo: Optional[UploadFile], github_url: Optional[str], prefix: str) -> Callable:
     """Shared by `/api/train` and `/api/analyze`: exactly one of `repo`
     (a zip upload) / `github_url` (Sub-phase 5, Part B) must be given.
-    Returns the resolved repo root directory either way.
 
-    A zip's root may need `_resolve_repo_root()`'s single-wrapper-folder
-    descent (see that function's docstring); a clone's does NOT - `git
-    clone <url> <dest>` always puts the repo's own root directly at
-    `dest`, so `clone_github_repo()`'s return value is used as-is.
+    Splits "get me the repo root" into what MUST happen on the request
+    thread and what can wait for the background job. Returns a
+    `resolve(log_fn) -> repo_root_dir` callable for the latter, to be
+    called as the first step of the job's `run_fn`:
+
+    - zip upload: extracted NOW, on the request thread. The `UploadFile`
+      is closed as soon as the handler returns, so it can't be read
+      later from the worker thread; extraction is also local disk I/O,
+      not the slow part. A zip's root may need `_resolve_repo_root()`'s
+      single-wrapper-folder descent - `_save_and_extract_upload()`
+      already applies it. `resolve()` just hands back that directory.
+    - github_url: only the URL's SHAPE is checked now
+      (`_parse_github_url()` is a pure regex - no network), so a
+      malformed or non-github.com URL still fails instantly with a 400.
+      Everything after that - the GitHub API size check and the full
+      `git clone`, which can take up to CLONE_TIMEOUT_SECONDS - runs
+      inside `resolve()`, i.e. inside the job, where `log_fn` can report
+      it. A clone's directory is used as-is, no `_resolve_repo_root()`:
+      `git clone <url> <dest>` always puts the repo's own root at `dest`
+      (see `clone_github_repo()`).
 
     Raises HTTPException(400) for: both/neither given, an unsafe zip, or
-    anything `clone_github_repo()` rejects (bad/non-github.com URL,
-    oversized repo, rate-limited size check, clone timeout, clone
-    failure) - all real, expected client-facing errors, not server bugs.
+    a malformed/non-github.com URL. Failures that need the network (repo
+    not found, oversized, rate-limited size check, clone timeout, clone
+    failure) can no longer be a 400 - by then the request has already
+    returned 202 - so `resolve()` lets `GithubCloneError` propagate, and
+    `JobStore` records it as the job's `failed` status and `error`.
     """
     if (repo is None) == (github_url is None):
         raise HTTPException(
             status_code=400, detail="Provide exactly one of a zip file upload or a github_url - not both, not neither."
         )
+
     if repo is not None:
         try:
-            return _save_and_extract_upload(repo, prefix=prefix)
+            extracted_root = _save_and_extract_upload(repo, prefix=prefix)
         except UnsafeZipError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    dest_dir = os.path.join(API_CLONE_ROOT, f"{prefix}_{uuid.uuid4().hex}")
+        def resolve_zip(log_fn) -> str:
+            return extracted_root
+
+        return resolve_zip
+
     try:
-        return clone_github_repo(github_url, dest_dir)
+        _parse_github_url(github_url)
     except GithubCloneError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    dest_dir = os.path.join(API_CLONE_ROOT, f"{prefix}_{uuid.uuid4().hex}")
+
+    def resolve_clone(log_fn) -> str:
+        log_fn(f"[clone] checking size and cloning {github_url.strip()} (full history - this can take a while) ...")
+        root = clone_github_repo(github_url, dest_dir)
+        log_fn("[clone] done")
+        return root
+
+    return resolve_clone
 
 
 @app.get("/api/health")
@@ -241,48 +289,61 @@ def train(
     test_fraction: float = Form(0.3),
     hf_token: Optional[str] = Cookie(default=None, alias=HF_TOKEN_COOKIE_NAME),
 ) -> dict:
-    """Phase 15, Sub-phase 5: extracts the upload (or clones the given
-    `github_url` - Part B) synchronously (fast - it's disk/network I/O,
-    not model work), then ENQUEUES the actual ingest->embed->mine->train
-    run as a background job and returns immediately with a `job_id`.
-    Poll `GET /api/jobs/{job_id}` for progress and the final result.
+    """Phase 15, Sub-phase 5: validates the form and extracts an uploaded
+    zip synchronously (see `_prepare_source()`), then ENQUEUES everything
+    else - including, for a `github_url`, the clone itself - as a
+    background job and returns immediately with a `job_id`. Poll
+    `GET /api/jobs/{job_id}` for progress and the final result (a
+    `ModelRecord`).
+
+    The clone used to run on the request thread (Part B); it now runs as
+    the job's first step, so a slow or failing clone shows up in the job's
+    log/status instead of as a request that appears hung. The one
+    consequence: a github_url that is well-formed but unusable (repo not
+    found, too large, clone failed) now surfaces as a `failed` job, not as
+    a 400 - only a malformed/non-github.com URL is still an immediate 400.
 
     This is a breaking change from Sub-phase 3-4's synchronous behavior
     (this endpoint used to block and return the full `ModelRecord`
     directly) - deliberate, not accidental; see README's "Phase 15,
-    Sub-phase 5" section for why. `src.api.jobs.JobStore` serializes all
-    submitted training jobs to run one at a time (see that module's
-    docstring), so a second `POST /api/train` while one is already
-    running queues behind it rather than running concurrently.
+    Sub-phase 5" section for why. `src.api.jobs.JobStore` serializes ALL
+    submitted jobs (train and analyze) to run one at a time (see that
+    module's docstring), so a second `POST /api/train` while one is
+    already running queues behind it rather than running concurrently.
 
     `hf_token` (Part C): read from the httpOnly cookie set by
     `POST /api/settings/hf-token`, if present - only used when
     `embedder="real"`; ignored (and harmless) otherwise.
     """
-    source_dir = _resolve_source(repo, github_url, prefix="train")
+    resolve_source = _prepare_source(repo, github_url, prefix="train")
 
     data_root = os.path.join("data", f"api_train_{uuid.uuid4().hex}")
     source_label = f"github:{github_url}" if github_url else f"api-upload:{repo.filename}"
-    cfg = PipelineConfig(
-        target=source_label,
-        source_dir=source_dir,
-        mining_source_dir=source_dir,
-        data_root=data_root,
-        embedder=embedder,
-        epochs=epochs,
-        seed=seed,
-        lr=lr,
-        max_nodes=max_nodes,
-        test_fraction=test_fraction,
-        hf_token=hf_token,
-    )
     checkpoint_dir = os.path.join(data_root, "checkpoints_mined")
 
     def run_training(log_fn):
-        """Closed over `cfg`/`checkpoint_dir` above - this is the
-        zero-argument-except-log_fn callable `JobStore.enqueue()` expects.
-        Runs on the ONE background worker thread, never on a request
-        thread - see `src.api.jobs.JobStore._run_worker()`."""
+        """Closed over `resolve_source`/`data_root`/etc. above - this is
+        the zero-argument-except-log_fn callable `JobStore.enqueue()`
+        expects. Runs on the ONE background worker thread, never on a
+        request thread - see `src.api.jobs.JobStore._run_worker()`.
+
+        `PipelineConfig` and `build_nodes()` are built HERE, not in the
+        handler: both need `source_dir`, which for a github_url isn't
+        known until the clone (the first line below) has finished."""
+        source_dir = resolve_source(log_fn)
+        cfg = PipelineConfig(
+            target=source_label,
+            source_dir=source_dir,
+            mining_source_dir=source_dir,
+            data_root=data_root,
+            embedder=embedder,
+            epochs=epochs,
+            seed=seed,
+            lr=lr,
+            max_nodes=max_nodes,
+            test_fraction=test_fraction,
+            hf_token=hf_token,
+        )
         nodes = build_nodes(cfg, log_fn=log_fn)
         try:
             run_pipeline(nodes, target_stage="train", verbose=False)
@@ -306,8 +367,10 @@ def train(
 
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id: str) -> dict:
-    """Poll a background training job's status/progress log/result -
-    see `POST /api/train` and `src.api.jobs`."""
+    """Poll a background job's status/progress log/result - works for
+    both `POST /api/train` (result: a `ModelRecord`) and `POST
+    /api/analyze` (result: `{session_id, embedder, graph}`); see
+    `src.api.jobs`."""
     job = JOBS.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail=f"No job found for job_id {job_id!r}.")
@@ -319,7 +382,7 @@ def list_models() -> list:
     return ModelRegistry().list()
 
 
-@app.post("/api/analyze")
+@app.post("/api/analyze", status_code=202)
 def analyze(
     repo: Optional[UploadFile] = File(None, description="A zip of ANY repo to analyze - no .git history needed. "
     "Exactly one of repo/github_url must be given."),
@@ -334,39 +397,71 @@ def analyze(
 ) -> dict:
     """Ingest + embed ONLY - no mining, no training. Works on any repo,
     with or without `.git` history, per `src.pipeline.predict`'s core
-    premise. Stashes the resulting graph in-memory (see
-    `src.api.sessions`) so `/api/analyze/{session_id}/intent` can score
-    it repeatedly without repeating this step.
+    premise.
+
+    Same job-queue pattern as `POST /api/train` (reuses `src.api.jobs`
+    and `log_fn` as-is): validates the form and extracts an uploaded zip
+    synchronously, then ENQUEUES the clone (for a `github_url`) +
+    ingest + embed + session creation and returns `{"job_id"}` (202)
+    immediately. Poll `GET /api/jobs/{job_id}`; when `status == "done"`,
+    the job's `result` is exactly what this endpoint used to return
+    synchronously - `{session_id, embedder, graph}` - NOT a `ModelRecord`
+    like a train job's.
+
+    The resulting graph is stashed in-memory (see `src.api.sessions`) by
+    the job itself, so `/api/analyze/{session_id}/intent` can score it
+    repeatedly without repeating this step. Shares the one `JOBS` queue
+    with `/api/train`, so an analyze submitted during a training run
+    waits in `queued` status behind it.
 
     `hf_token` (Part C): only used when `embedder="real"`.
     """
-    extracted_dir = _resolve_source(repo, github_url, prefix="analyze")
+    resolve_source = _prepare_source(repo, github_url, prefix="analyze")
     source_label = f"github:{github_url}" if github_url else repo.filename
-
     data_root = os.path.join("data", f"api_analyze_{uuid.uuid4().hex}")
-    real_repo_pipeline.ingest(source_dir=extracted_dir, data_root=data_root)
-    embedder_obj = None if embedder == "real" else HashEmbedder()
-    real_repo_pipeline.embed(
-        data_root=data_root, repo_root=extracted_dir, embedder=embedder_obj, hf_token=hf_token
-    )
 
-    paths = _paths(data_root)
-    graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
+    def run_analysis(log_fn):
+        """Closed over the handler's arguments - same shape as
+        `train()`'s `run_training`. Calls the same
+        `real_repo_pipeline.ingest()/embed()` the synchronous version
+        did (not the train DAG's nodes - analyze never needed the
+        orchestrator's caching), and mirrors `src.pipeline.nodes`'s
+        `[ingest]`/`[embed]` log-line format so both job kinds read alike
+        in the UI."""
+        extracted_dir = resolve_source(log_fn)
 
-    session = SESSIONS.create(
-        graph=graph,
-        graph_dir=paths["graph_dir"],
-        embedding_dir=paths["embedding_dir"],
-        data_root=data_root,
-        source_label=source_label,
-        embedder=embedder,
-    )
+        log_fn(f"[ingest] parsing {extracted_dir} ...")
+        _graph, stats = real_repo_pipeline.ingest(source_dir=extracted_dir, data_root=data_root)
+        log_fn(f"[ingest] done: {stats['num_nodes']} nodes, {stats['num_edges']} edges")
 
-    return {
-        "session_id": session.session_id,
-        "embedder": embedder,
-        "graph": _graph_data(paths["graph_dir"]),
-    }
+        log_fn(f"[embed] embedding nodes ({embedder}) ...")
+        embedder_obj = None if embedder == "real" else HashEmbedder()
+        real_repo_pipeline.embed(
+            data_root=data_root, repo_root=extracted_dir, embedder=embedder_obj, hf_token=hf_token, log_fn=log_fn
+        )
+        log_fn("[embed] done")
+
+        paths = _paths(data_root)
+        graph = load_graph_dataset(paths["graph_dir"], paths["embedding_dir"])
+
+        session = SESSIONS.create(
+            graph=graph,
+            graph_dir=paths["graph_dir"],
+            embedding_dir=paths["embedding_dir"],
+            data_root=data_root,
+            source_label=source_label,
+            embedder=embedder,
+        )
+        log_fn(f"[session] ready: {session.session_id}")
+
+        return {
+            "session_id": session.session_id,
+            "embedder": embedder,
+            "graph": _graph_data(paths["graph_dir"]),
+        }
+
+    job_id = JOBS.enqueue(run_analysis)
+    return {"job_id": job_id}
 
 
 @app.post("/api/analyze/{session_id}/intent")

@@ -14,8 +14,10 @@ collection.
 """
 import io
 import os
+import threading
 import time
 import zipfile
+from unittest.mock import patch
 
 import pytest
 
@@ -104,6 +106,44 @@ def _make_registered_checkpoint(tmp_path, embedder_label: str) -> str:
     return checkpoint_dir
 
 
+def _poll_job_until_done(job_id: str, timeout_seconds: float = 120.0) -> dict:
+    """Polls GET /api/jobs/{job_id} until status is 'done' or 'failed',
+    or raises AssertionError on timeout. Real polling against the real
+    in-process worker thread (src.api.jobs.JobStore) - not mocked; the
+    background thread genuinely runs concurrently with this test process
+    via FastAPI's TestClient, same as it would against a real uvicorn
+    server."""
+    deadline = time.time() + timeout_seconds
+    while time.time() < deadline:
+        response = client.get(f"/api/jobs/{job_id}")
+        assert response.status_code == 200
+        job = response.json()
+        if job["status"] in ("done", "failed"):
+            return job
+        time.sleep(0.2)
+    raise AssertionError(f"job {job_id} did not finish within {timeout_seconds}s")
+
+
+def _analyze_sample_repo_via_job(embedder: str = "hash") -> dict:
+    """POSTs sample_repo's zip to /api/analyze, asserts the 202 + `{"job_id"}`
+    contract, polls the job to completion, and returns the whole finished
+    job dict (so a test can read `job["result"]` - `{session_id, embedder,
+    graph}` - and `job["log"]`). Replaces what used to be a bare
+    `client.post("/api/analyze", ...).json()` before /api/analyze moved onto
+    the job queue."""
+    zip_bytes = _zip_directory("sample_repo")
+    response = client.post(
+        "/api/analyze",
+        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+        data={"embedder": embedder},
+    )
+    assert response.status_code == 202, response.text
+    assert set(response.json()) == {"job_id"}
+    job = _poll_job_until_done(response.json()["job_id"])
+    assert job["status"] == "done", job["error"]
+    return job
+
+
 def test_health():
     response = client.get("/api/health")
     assert response.status_code == 200
@@ -143,23 +183,24 @@ def test_analyze_then_intent_end_to_end(tmp_path):
     """
     checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="hash")
 
-    zip_bytes = _zip_directory("sample_repo")
-    analyze_response = client.post(
-        "/api/analyze",
-        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
-        data={"embedder": "hash"},
-    )
-    assert analyze_response.status_code == 200
-    body = analyze_response.json()
-    assert "session_id" in body
+    job = _analyze_sample_repo_via_job()
+    body = job["result"]
+    # The job's result must be /api/analyze's own shape (what it returned
+    # synchronously before the job-queue conversion) - NOT /api/train's
+    # ModelRecord, even though both come back through GET /api/jobs/{id}.
+    assert set(body) == {"session_id", "embedder", "graph"}
+    assert "model_id" not in body
     assert len(body["graph"]["nodes"]) == 8  # sample_repo's known node count
+    assert any(line.startswith("[ingest]") for line in job["log"])
+    assert any(line.startswith("[embed]") for line in job["log"])
     analyzed_node_ids = {n["id"] for n in body["graph"]["nodes"]}
 
     intent_response = client.post(
         f"/api/analyze/{body['session_id']}/intent",
         json={"model_id": checkpoint_dir, "intent_text": "Refactor authentication flow"},
     )
-    assert intent_response.status_code == 200
+    assert intent_response.status_code == 200  # /intent stays synchronous: a direct 200, not a 202 + job
+    assert "job_id" not in intent_response.json()
     predictions = intent_response.json()["predictions"]
     assert len(predictions) == 8
     predicted_ids = {p["node_id"] for p in predictions}
@@ -182,13 +223,7 @@ def test_intent_embedder_mismatch_returns_409(tmp_path):
     test_predict.py's non-API test enforces, now through the HTTP layer."""
     checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="real")
 
-    zip_bytes = _zip_directory("sample_repo")
-    analyze_response = client.post(
-        "/api/analyze",
-        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
-        data={"embedder": "hash"},
-    )
-    session_id = analyze_response.json()["session_id"]
+    session_id = _analyze_sample_repo_via_job()["result"]["session_id"]
 
     response = client.post(
         f"/api/analyze/{session_id}/intent",
@@ -200,13 +235,7 @@ def test_intent_embedder_mismatch_returns_409(tmp_path):
 def test_intent_allow_embedder_mismatch_bypasses_the_refusal(tmp_path):
     checkpoint_dir = _make_registered_checkpoint(tmp_path, embedder_label="real")
 
-    zip_bytes = _zip_directory("sample_repo")
-    analyze_response = client.post(
-        "/api/analyze",
-        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
-        data={"embedder": "hash"},
-    )
-    session_id = analyze_response.json()["session_id"]
+    session_id = _analyze_sample_repo_via_job()["result"]["session_id"]
 
     response = client.post(
         f"/api/analyze/{session_id}/intent",
@@ -230,13 +259,7 @@ def test_intent_unregistered_checkpoint_is_never_blocked(tmp_path):
     checkpoint_dir = str(tmp_path / "unregistered_checkpoints")
     save_checkpoint(rgcn_model, prediction_head, checkpoint_dir)  # note: no registry.register() call
 
-    zip_bytes = _zip_directory("sample_repo")
-    analyze_response = client.post(
-        "/api/analyze",
-        files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
-        data={"embedder": "hash"},
-    )
-    session_id = analyze_response.json()["session_id"]
+    session_id = _analyze_sample_repo_via_job()["result"]["session_id"]
 
     response = client.post(
         f"/api/analyze/{session_id}/intent",
@@ -245,22 +268,62 @@ def test_intent_unregistered_checkpoint_is_never_blocked(tmp_path):
     assert response.status_code == 200
 
 
-def _poll_job_until_done(job_id: str, timeout_seconds: float = 120.0) -> dict:
-    """Polls GET /api/jobs/{job_id} until status is 'done' or 'failed',
-    or raises AssertionError on timeout. Real polling against the real
-    in-process worker thread (src.api.jobs.JobStore) - not mocked; the
-    background thread genuinely runs concurrently with this test process
-    via FastAPI's TestClient, same as it would against a real uvicorn
-    server."""
-    deadline = time.time() + timeout_seconds
-    while time.time() < deadline:
-        response = client.get(f"/api/jobs/{job_id}")
-        assert response.status_code == 200
-        job = response.json()
-        if job["status"] in ("done", "failed"):
-            return job
-        time.sleep(0.2)
-    raise AssertionError(f"job {job_id} did not finish within {timeout_seconds}s")
+
+def test_analyze_responds_202_before_the_work_finishes():
+    """The whole point of the conversion: the request must return while
+    the clone/ingest/embed is still running, not after. Proven by wrapping
+    the REAL ingest() in a gate the test controls - the POST has to come
+    back (202, job still queued/running, no result yet) while ingest is
+    held, and the job only completes once the gate opens."""
+    gate = threading.Event()
+    real_ingest = real_repo_pipeline.ingest
+
+    def gated_ingest(*args, **kwargs):
+        gate.wait(timeout=30)  # bounded, so a failing test can't wedge the shared worker thread forever
+        return real_ingest(*args, **kwargs)
+
+    zip_bytes = _zip_directory("sample_repo")
+    try:
+        with patch("src.api.app.real_repo_pipeline.ingest", side_effect=gated_ingest):
+            response = client.post(
+                "/api/analyze",
+                files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+                data={"embedder": "hash"},
+            )
+            assert response.status_code == 202, response.text
+            job_id = response.json()["job_id"]
+
+            snapshot = client.get(f"/api/jobs/{job_id}").json()
+            assert snapshot["status"] in ("queued", "running")
+            assert snapshot["result"] is None
+
+            gate.set()
+            job = _poll_job_until_done(job_id)  # still inside the patch: the worker thread is what calls ingest
+    finally:
+        gate.set()
+    assert job["status"] == "done", job["error"]
+    assert job["result"]["session_id"]
+
+
+def test_analyze_failure_is_reported_on_the_job_and_the_worker_survives():
+    """An exception inside the analyze job must land on the JOB (status
+    'failed', `error` set, `result` None) - there is no request left to
+    return a 4xx/5xx on by then - and must not kill the shared worker
+    thread: a job submitted afterwards still has to run."""
+    zip_bytes = _zip_directory("sample_repo")
+    with patch("src.api.app.real_repo_pipeline.ingest", side_effect=RuntimeError("boom during ingest")):
+        response = client.post(
+            "/api/analyze",
+            files={"repo": ("sample_repo.zip", io.BytesIO(zip_bytes), "application/zip")},
+            data={"embedder": "hash"},
+        )
+        assert response.status_code == 202, response.text
+        job = _poll_job_until_done(response.json()["job_id"])
+    assert job["status"] == "failed"
+    assert "boom during ingest" in job["error"]
+    assert job["result"] is None
+
+    assert _analyze_sample_repo_via_job()["status"] == "done"  # worker is still alive and serving
 
 
 @pytest.mark.real_repo

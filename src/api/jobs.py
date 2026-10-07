@@ -1,13 +1,27 @@
-"""Phase 15, Sub-phase 5: a background job queue for `POST /api/train`
-ONLY - `/api/analyze`'s ingest+embed stays synchronous (see `app.py`'s
-module docstring; it's fast enough in practice not to need this).
+"""Phase 15, Sub-phase 5: a background job queue, originally for
+`POST /api/train` only. Extended (no logic change here) to `POST
+/api/analyze` as well: an analyze of a GitHub URL with `embedder=real`
+does a clone plus a full CodeBERT load and gave no feedback for long
+enough to look hung - the same problem training had. Both endpoints now
+`enqueue()` onto the one shared `JOBS` store below and are polled via
+the same `GET /api/jobs/{job_id}`.
+
+**One shared queue, not one per endpoint**: jobs of BOTH kinds run
+strictly one at a time, in submission order. The practical consequence,
+worth knowing rather than discovering: an analyze submitted while a
+(possibly multi-minute) training run is in progress sits in `queued`
+status until that run finishes. That's deliberate - an analyze with the
+real embedder loads CodeBERT and runs it on the same CPU/GPU a training
+job is saturating, so running them concurrently wouldn't make either
+faster - and it's the same reasoning the next paragraph gives for
+serializing training jobs among themselves.
 
 **Why a stdlib `queue.Queue` + one daemon worker thread, not Celery/
 Redis/etc.**: this is a local, single-user tool. A real job broker
 solves a distributed-systems problem - multiple producers, multiple
 workers, durability across process restarts - none of which exists
 here. A single consumer thread pulling from one `Queue` gives exactly
-what's actually needed: training jobs run strictly one at a time, in
+what's actually needed: jobs run strictly one at a time, in
 submission order, with no extra locking logic beyond protecting each
 `Job`'s own mutable state. Running two PyTorch training jobs
 concurrently on one machine wouldn't make either finish faster anyway -
@@ -71,13 +85,18 @@ class JobStore:
         self._worker.start()
 
     def enqueue(self, run_fn) -> str:
-        """`run_fn` is a zero-argument callable that does the actual
-        ingest->embed->mine->train work and returns the JSON-serializable
-        result dict to store on success (or raises on failure). Building
-        `run_fn` (closing over the specific `PipelineConfig`, checkpoint
-        dir, etc.) is the caller's job - this class only knows how to run
-        one at a time and record what happened; see `app.py`'s
-        `_run_training_job()` for what it actually closes over.
+        """`run_fn` is a callable taking a single `log_fn` argument that
+        does the actual work - ingest->embed->mine->train for
+        `/api/train`, clone->ingest->embed->session for `/api/analyze` -
+        and returns the JSON-serializable result dict to store on success
+        (or raises on failure). The result's shape is the caller's
+        contract, not this class's: a train job's `result` is a
+        `ModelRecord`, an analyze job's is `{session_id, embedder,
+        graph}`. Building `run_fn` (closing over the specific
+        `PipelineConfig`, checkpoint dir, etc.) is the caller's job -
+        this class only knows how to run one at a time and record what
+        happened; see `app.py`'s `train()`/`analyze()` for what each
+        actually closes over.
 
         Returns the new job's `job_id` immediately - the job itself
         hasn't started yet if another one is already running or queued
@@ -116,8 +135,8 @@ class JobStore:
     def _run_worker(self) -> None:
         """Runs forever in the background thread started by `__init__`.
         Pulls exactly one `(job_id, run_fn)` at a time - this loop body
-        IS the "one training job at a time" guarantee; there is no other
-        code path that starts a training run."""
+        IS the "one job at a time" guarantee; there is no other code path
+        that starts a job."""
         while True:
             job_id, run_fn = self._queue.get()
             self._set_status(job_id, STATUS_RUNNING)

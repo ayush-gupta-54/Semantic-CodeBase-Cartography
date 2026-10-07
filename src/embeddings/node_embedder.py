@@ -70,6 +70,7 @@ def generate_embeddings(
     batch_size=DEFAULT_BATCH_SIZE,
     progress=True,
     hf_token=None,
+    log_fn=None,
 ):
     """Run the full Phase 4 pipeline and return (node_ids, matrix, stats).
 
@@ -78,12 +79,25 @@ def generate_embeddings(
     ignored when `embedder` is injected - it only affects the default,
     real `CodeBERTEmbedder()` this function builds when `embedder` is
     `None`.
+
+    `log_fn` (Phase 15, follow-up to Sub-phase 5): optional
+    `Callable[[str], None]`, the same hook `src.pipeline.nodes` and
+    `src.api.jobs` use for a background job's progress log. When given,
+    it receives (a) one line before the real CodeBERT model is loaded
+    (that load - possibly a first-run download - is the longest silent
+    stretch for `embedder="real"`, and happens BEFORE any batch runs, so
+    per-batch progress alone wouldn't cover it) and (b) one line per
+    embedded batch. `None` (the default - every existing caller) is a
+    complete no-op, same contract as `build_nodes(log_fn=None)`; it is
+    independent of the stdout `progress` flag, which is unchanged.
     """
     nodes = load_nodes(graph_dir)
     edges = load_edges(graph_dir)
     edges_by_target = index_edges_by_target(edges)
     file_cache = _FileCache()
 
+    if log_fn and not embedder:
+        log_fn("[embed] loading CodeBERT (downloads the model on first use - this can take a few minutes) ...")
     embedder = embedder or CodeBERTEmbedder(hf_token=hf_token)
 
     node_ids = []
@@ -99,13 +113,17 @@ def generate_embeddings(
 
     all_vectors = []
     total = len(texts)
+    if log_fn:
+        log_fn(f"[embed] embedding {total} nodes in batches of {batch_size} ...")
     for start in range(0, total, batch_size):
         batch = texts[start : start + batch_size]
         vectors = embedder.embed_batch(batch)
         all_vectors.append(vectors)
+        done = min(start + batch_size, total)
         if progress:
-            done = min(start + batch_size, total)
             print(f"{done}/{total}")
+        if log_fn:
+            log_fn(f"[embed] {done}/{total} nodes")
 
     import numpy as np
 
