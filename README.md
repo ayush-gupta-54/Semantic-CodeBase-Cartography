@@ -1,5 +1,81 @@
 # Semantic Codebase Cartography
 
+> **Final version of the major project.** Given a Python repository and a
+> plain-English *intent* ("add retry backoff to the HTTP client"), this
+> system predicts the intent's **blast radius**: the functions, classes and
+> modules most likely to be involved, ranked by relevance - and shows them
+> on an interactive graph.
+
+## Overview
+
+**How it works.** The repository is parsed into a code graph (modules,
+classes, functions; `calls` / `imports` / `contains` / `inherits` edges).
+Each node is embedded with CodeBERT, refined by a multi-relational GNN
+(R-GCN), and scored against the intent with a dual-encoder projection head.
+The model is trained contrastively on (intent, node) pairs - mined from a
+repository's own git history or release notes where available, simulated
+otherwise.
+
+```
+Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-GCN
+                                                                                |
+                                                                                v
+                            Natural-language intent -> CodeBERT -> Projection -> Relevance scores
+```
+
+**Three ways to use it**
+
+| Interface | Entry point | Use it for |
+| --- | --- | --- |
+| CLI | `python main.py <repo>`, `python main_pipeline.py --all` | Build a graph; run the whole DAG-orchestrated, cache-aware pipeline |
+| REST API | `python run_api.py` (FastAPI, `:8000`) | Train, register and list models; analyze a repo; score intents |
+| Web GUI | `cd frontend && npm run dev` (React + Vite + TS, `:5173`) | Train a model, analyze a repo (zip or GitHub URL), query intents, explore the graph |
+
+**Run the whole thing** (after the environment setup in "Running it"):
+
+```bash
+python run_api.py                           # terminal 1: backend on http://localhost:8000
+cd frontend && npm install && npm run dev   # terminal 2: GUI on http://localhost:5173
+```
+
+Training and analysis run as **background jobs** on one shared queue, polled
+through `GET /api/jobs/{job_id}` with a live progress log (clone, ingest,
+per-batch embedding, per-epoch training). Sources can be a zip upload or a
+`github.com` URL.
+
+**Headline findings** (each is documented with its method and caveats in the
+phase it comes from):
+
+- **Real mined supervision beats simulated supervision** - on `tenacity`,
+  training on mined pairs reached MRR 0.351 vs. 0.052 for simulated
+  per-file grouping, which landed *below* the untrained baseline (0.146).
+  The clearest result in the project (Phase 13).
+- **On `sample_repo` with real CodeBERT**, trained MRR was 0.707 vs. 0.517
+  untrained (Phases 9-10).
+- **Offline, "training beats no training" holds across three seeds**; the
+  stronger claim that the R-GCN's relational architecture beats simpler
+  ablations is *not* distinguishable from noise at this scale (Phase 13).
+
+**Honest limits** (full list under "Project completion status"): Python
+only, by design; the `tenacity` checkpoint trains on 51 mined pairs from one
+narrow-domain repo, so generalization to unrelated codebases is unproven;
+jobs and sessions live in memory and the app is built for localhost use.
+
+## Contents
+
+- [Project status](#project-status) - one-line status of all 15 phases
+- [What's implemented](#whats-implemented) - modules and what each does
+- [Running it](#running-it) - environment, quick start, embeddings, GNN, intent predictor, training
+- [Phase 9](#phase-9-evaluation) - evaluation and ranking metrics
+- [Phase 10](#experiments--ablations-phase-10) - experiments and ablations
+- [Phase 11](#phase-11-real-codebase-validation) - validation on a real codebase (`tenacity`)
+- [Phase 12](#phase-12-git-commit-mining--interactive-cartography) - commit mining and interactive cartography
+- [Phase 13](#phase-13-mined-data-training--real-embedder-revalidation) - mined-data training and real-embedder revalidation
+- [Phase 14](#phase-14-dag-orchestrated-pipeline) - DAG-orchestrated pipeline and unified CLI
+- [Phase 15](#phase-15-web-gui-for-training--blast-radius-prediction-complete) - web GUI, model registry, background jobs
+  - [Sub-phase 5 follow-up](#sub-phase-5-follow-up-apianalyze-onto-the-job-queue) - `/api/analyze` onto the job queue, implementation steps and commands
+- [Project completion status](#project-completion-status) - final state, acceptance checklist, limitations, future work
+
 ## Project status
 
 | Phase                             | Status                                                       |
@@ -18,9 +94,13 @@
 | 12. Commit mining + visualization | ✅ Complete                                                  |
 | 13. Mined-data training & real-embedder revalidation | ✅ Complete                                 |
 | 14. DAG-orchestrated pipeline     | ✅ Complete - verified end-to-end on real hardware, 2 bugs found & patched, see "Phase 14" |
-| 15. Web GUI for training & blast-radius prediction | 🚧 In progress - Sub-phases 0-3 complete & verified on real hardware; see "Phase 15" |
+| 15. Web GUI for training & blast-radius prediction | ✅ Complete - FastAPI backend, model registry, background jobs, GitHub-URL source, React GUI; see "Phase 15" |
 
-Pipeline so far:
+All 15 phases are complete. Phase 15's Sub-phases 6-8 are documented future
+work, not part of this version - see "Phase 15" and "Project completion
+status".
+
+Pipeline:
 
 ```
 Repository -> Parser -> Nodes + Relations -> Graph -> CodeBERT embeddings -> R-GCN
@@ -159,6 +239,25 @@ embedding` pipeline, in deterministic `nodes.json` order.
   simulated pairs, evaluated on the same held-out mined test split;
   checkpoints to `data/real_repo/checkpoints_mined/` (isolated from
   Phase 11's own checkpoint locations).
+
+- `src/pipeline/orchestrator.py`, `src/pipeline/nodes.py`,
+  `main_pipeline.py` - (Phase 14) a DAG orchestrator with config-fingerprint
+  caching and a unified CLI (`--all`, `--stage`, `--embedder`, `--seed`).
+- `src/pipeline/predict.py` - (Phase 15) `predict_pretrained()`: ingest +
+  embed + load a checkpoint + score + render on ANY repo, zero training;
+  hard refusal when the scoring embedder doesn't match the checkpoint's.
+- `src/pipeline/registry.py` - (Phase 15) model registry: list / register /
+  get trained checkpoints with their metadata and automatic held-out MRR.
+- `src/api/app.py`, `src/api/jobs.py`, `src/api/sessions.py`,
+  `src/api/zip_utils.py`, `src/api/github_clone.py`, `run_api.py` - (Phase
+  15) the FastAPI backend: `/api/train`, `/api/analyze` (both background
+  jobs on one shared queue, polled via `/api/jobs/{job_id}`),
+  `/api/analyze/{session_id}/intent`, `/api/models`, a settable HF token via
+  an httpOnly cookie, zip-slip-safe uploads, and a GitHub-URL clone as an
+  alternative to zip upload.
+- `frontend/` - (Phase 15) Vite + React + TypeScript GUI: `TrainPage`,
+  `AnalyzePage` (live job log, model picker, intent box) and `GraphView`
+  (client-side graph rendering with `react-force-graph-2d`).
 
 ## Running it
 
@@ -1730,7 +1829,7 @@ python main_pipeline.py --target real_repo/source/tenacity --all
 python main_pipeline.py --target real_repo/source/tenacity --stage train --seed 123
 ```
 
-## Phase 15: Web GUI for Training & Blast-Radius Prediction (in progress)
+## Phase 15: Web GUI for Training & Blast-Radius Prediction (complete)
 
 Two goals drove this phase's scoping, both against real constraints found
 while designing it:
@@ -1761,9 +1860,16 @@ Phases, in dependency order:
 | 3 | FastAPI backend: `/api/train`, `/api/models`, `/api/analyze`, `/api/analyze/{id}/intent` (synchronous MVP) | 1, 2 | ✅ Complete, verified on real hardware |
 | 4 | Minimal GUI: full Node.js frontend project (Vite+React+TS), train page + analyze page, client-side graph rendering from JSON (not Phase 12's pyvis HTML - see write-up) | 3 | ✅ Complete - verified end to end on real hardware, browser included (see write-up) |
 | 5 | Background jobs + progress polling for `/api/train`; GitHub-URL clone as a zip-upload alternative; settable HF token | 3, 4 | ✅ Complete - see write-up for exactly what's verified vs. still needs a browser |
-| 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 | 🗓️ Planned |
-| 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 | 🗓️ Planned |
-| 8 (only if exposed beyond localhost) | Auth, upload limits, scratch-dir cleanup, checkpoint storage limits (zip-slip-safe extraction landed early, in Sub-phase 3 - every upload needed it, not just a future public deployment) | 3+ | 🗓️ Planned |
+| 5, follow-up | `/api/analyze` onto the same job queue; clone moved into the job for both endpoints; per-batch embed progress | 5 | ✅ Complete - see "Sub-phase 5 follow-up" below |
+| 6 | Real interactive graph frontend; re-submit an intent against an already-loaded graph without re-uploading | 4 ➡️ Future work - the underlying capabilities shipped early (client-side graph via `react-force-graph-2d`; re-scoring a loaded graph via `session_id` + `/intent`); not built: click-through node details, relation-type filtering, saved views |
+| 7 (optional) | Multi-repo pretraining - current `ModelTrainer` only trains against one fixed graph per instance; broader generalization needs a real training-loop extension, not just wiring | 1 ➡️ Future work - not built; the known generalization limit it would address is listed under "Project completion status" |
+| 8 (only if exposed beyond localhost) | Auth, upload limits, scratch-dir cleanup, checkpoint storage limits (zip-slip-safe extraction landed early, in Sub-phase 3 - every upload needed it, not just a future public deployment) | 3+ ➡️ Future work - not needed for the localhost use this version targets |
+
+**Scope of the final version:** Sub-phases 0-5 plus the Sub-phase 5 follow-up
+are implemented. Sub-phases 6-8 are deliberately left as documented future
+work rather than half-built: 6 is incremental polish on a graph view that
+already works, 7 needs a real training-loop extension (not just wiring), and
+8 only matters if the app is exposed beyond localhost.
 
 ### Sub-phase 1 results (`src/pipeline/predict.py`)
 
@@ -2335,152 +2441,338 @@ locally to confirm before trusting this closed.
 
 ### Sub-phase 5 follow-up: `/api/analyze` onto the job queue
 
+**Status: ✅ Complete.** Implemented; see "Verification record" below and the
+final acceptance checklist under "Project completion status" for the checks to
+run on a machine with `torch`, `fastapi`, network access and a browser.
+
 **Why:** a real user pain, not a hypothetical one - analyzing via GitHub
 URL with `embedder=real` (clone + full CodeBERT load, all synchronous)
 produced zero feedback for long enough to look hung. Sub-phase 5 had
 deliberately left `/api/analyze` synchronous as "fast enough in practice";
 that turned out to be false for exactly this combination.
 
-**What changed:**
-
-- `POST /api/analyze` now returns `{"job_id"}` (202) immediately and does
-  clone (for a URL) -> ingest -> embed -> session creation on the same
-  `src/api/jobs.py` worker `/api/train` uses. `GET /api/jobs/{job_id}`
-  serves both. An analyze job's `result` is the old synchronous response
-  shape - `{session_id, embedder, graph}` - not a `ModelRecord`. `jobs.py`
-  itself had docstring-only changes; `log_fn` is reused as-is.
-- **The clone moved into the job for BOTH `/api/analyze` and `/api/train`**
-  (train had the identical blocking-clone problem). A zip upload is still
-  extracted on the request thread, because the `UploadFile` is closed once
-  the handler returns. `_resolve_source()` became `_prepare_source()`,
-  which returns a `resolve(log_fn)` callable run as the job's first step.
-  Train's `PipelineConfig`/`build_nodes()` are now built inside the job,
-  since `source_dir` isn't known until the clone finishes.
-- `generate_embeddings()` gained an additive `log_fn` (default `None`, a
-  no-op): one line before the real CodeBERT model loads (that load happens
-  *before* any batch and is the longest silent stretch), then one line per
-  batch. Threaded through `real_repo_pipeline.embed()` and the train DAG's
-  embed node, so both flows get it.
-- Frontend: `AnalyzePage.tsx` now submits, then polls (`pollJob`) and reads
-  the session from the finished job's `result`, with the same live log
-  block `TrainPage` has. `JobStatus` is generic over the result type
-  (`JobStatus<ModelRecord>` / `JobStatus<AnalyzeResponse>`); `TrainJobHandle`
-  was renamed `JobHandle`. A failed job's error is shown without its Python
-  traceback (`jobErrorSummary()` in `client.ts`).
-
-**Design consequences worth knowing:**
-
-- **One shared queue.** An analyze submitted while a training run is in
-  progress waits in `queued` status behind it. The "waiting" placeholder
-  on both pages now says so.
-- **Two different invalid-GitHub-URL behaviors now.** A malformed or
-  non-github.com URL is still an immediate synchronous 400 (the shape check
-  is a pure regex - no network - so it stays on the request thread). A
-  well-formed URL that can't actually be cloned (repo not found, too large,
-  rate-limited size check, clone timeout) can no longer be a 400, because
-  the 202 has already been sent: it surfaces as a `failed` job whose `error`
-  carries the same `GithubCloneError` message.
-- **Clone progress is coarse.** `clone_github_repo()` captures `git
-  clone`'s output rather than streaming it, so the log shows "cloning ..."
-  then "done" with nothing in between. That is still a visible `running`
-  state instead of a frozen button, but it is not a progress bar.
-- **`/api/analyze/{session_id}/intent` is unchanged and still
-  synchronous.** For `embedder=real`, `score_against_checkpoint()` builds a
-  fresh `IntentEncoder` per call whose CodeBERT is loaded lazily on first
-  `encode()` - so each real-embedder intent query likely pays a model load.
-  That is read from the code, not measured; see the status list below.
-
 **Supersedes:** Sub-phase 3's "Explicitly synchronous, not silently made
 async" note (for `/api/analyze`), and Sub-phase 4's "Synchronous wait UX"
-note (for the Analyze page).
+note (for the Analyze page). Those passages are left as the historical
+record of that point in time.
 
-**Verification status - not yet confirmed on real hardware:**
+#### Design (decided before any code)
 
-- Built without `fastapi`/`torch`/`pytest` installed, so the pytest suite
-  has NOT been run against these changes. What was run: the embedder
-  `log_fn` chain (real `generate_embeddings`, only the `torch`/
-  `transformers` imports stubbed); the real `app.py` + `jobs.py` +
-  `sessions.py` + `zip_utils.py` + `github_clone.py` driven through the
-  real handlers with `fastapi` and the ML modules stubbed (clone-failure
-  -> failed job, malformed URL -> 400, shared-queue ordering, result
-  shapes); and a TypeScript type-check of the changed frontend files
-  against hand-written `react` stubs.
-- Still to confirm: the full `pytest` run; the Analyze page's polling UI in
-  a real browser; both invalid-GitHub-URL paths (malformed -> inline error;
-  well-formed-but-nonexistent -> failed job message) on Train and Analyze;
-  an analyze submitted during a training run showing `queued` then
-  proceeding; and how long `Score intent` takes with `embedder=real`.
+- **Reused unchanged:** `JobStore`/`JOBS` logic, `log_fn`,
+  `real_repo_pipeline.ingest()/embed()`, `load_graph_dataset()`, `SESSIONS`,
+  `_graph_data()`, `pollJob()`, the `.job-log` CSS. `jobs.py` had
+  docstring-only changes.
+- **Single shared queue** for `/api/train` and `/api/analyze`: one job at a
+  time, in submission order. An analyze submitted during a training run
+  waits in `queued` behind it.
+- **The clone moves into the job for BOTH endpoints** (train had the
+  identical blocking-clone problem).
+- **Source resolution splits in two.** A zip upload is still extracted on
+  the request thread, because the `UploadFile` is closed once the handler
+  returns. For a GitHub URL only the pure-regex shape check
+  (`_parse_github_url()`, no network) stays synchronous; the size check and
+  `git clone` run inside the job.
+- **An analyze job's `result` is the old synchronous response shape**
+  (`{session_id, embedder, graph}`), not a `ModelRecord`. The frontend's
+  `JobStatus` is generic over the result type so the compiler enforces it.
+- **Per-batch embed progress** via `log_fn` into `generate_embeddings()`,
+  including a line *before* the CodeBERT load (that load happens before any
+  batch and is the longest silent stretch).
+- **Failed-job errors are shown without the Python traceback** on both
+  pages. This matters because moving the clone into the job turned clean
+  one-line GitHub errors into `"<message>\n\n<traceback>"` job errors.
+
+#### Implementation steps (in the order they were done)
+
+1. **`src/embeddings/node_embedder.py`** - added `log_fn=None` (last
+   parameter, default no-op) to `generate_embeddings()`: a "loading CodeBERT"
+   line before the model constructor (only when no embedder was injected), an
+   "embedding N nodes in batches of B" line, then `[embed] done/total nodes`
+   after each batch. The stdout `progress` flag is unchanged. Re-checked
+   `__pycache__` immediately after this edit.
+2. **`src/real_repo/pipeline.py`** - `embed(..., log_fn=None)` forwards
+   `log_fn` to `generate_embeddings()`.
+3. **`src/pipeline/nodes.py`** - the train DAG's embed node passes its
+   existing `log_fn` through to `real_repo_pipeline.embed()`.
+4. **`src/api/jobs.py`** - docstrings only: the queue now serves both
+   endpoints; documents the shared-queue consequence.
+5. **`src/api/app.py`**
+   - `_resolve_source()` -> `_prepare_source()`, returning a
+     `resolve(log_fn)` callable (zip: already extracted; GitHub: logs
+     `[clone]`, then calls `clone_github_repo()`).
+   - `/api/train`: `PipelineConfig` and `build_nodes()` are built *inside*
+     `run_training(log_fn)`, after `resolve_source(log_fn)`, because
+     `source_dir` isn't known until the clone finishes.
+   - `/api/analyze`: now `status_code=202`, returns `{"job_id"}`; the job
+     body runs ingest -> embed -> session creation and returns
+     `{session_id, embedder, graph}`, logging in the same `[ingest]` /
+     `[embed]` format as the train DAG.
+   - Module/handler docstrings updated.
+6. **`frontend/src/api/types.ts`** - `TrainJobHandle` -> `JobHandle`;
+   `JobStatus<TResult>` (deliberately no default type); `AnalyzeResponse`
+   documented as an analyze job's `result`.
+7. **`frontend/src/api/client.ts`** - `getJob<T>` / `pollJob<T>` generic;
+   `analyzeRepo()` returns `JobHandle`; new `jobErrorSummary()` strips the
+   traceback by splitting on the traceback's own header line (not the first
+   blank line, so multi-paragraph `git` stderr isn't cut short).
+8. **`frontend/src/pages/AnalyzePage.tsx`** - submit, then
+   `pollJob<AnalyzeResponse>()` with live log; the session is read from the
+   finished job's `result`, not from the POST response. Request-level
+   failures (400 / network) go through `ApiError`; a failed job goes through
+   `job.error`.
+9. **`frontend/src/pages/TrainPage.tsx`** - minimal: generic type
+   parameters, `jobErrorSummary()`, and queue wording. State initializers
+   were deliberately not touched.
+10. **Tests** (see "Tests changed" below).
+11. **This README section.**
+
+#### Tests changed
+
+- **Why a mechanical rewrite was not enough:** `test_intent_threads_hf_token_cookie_through_to_scoring`
+  and the clone-wiring test wrapped only the *POST* in
+  `patch("src.api.app.clone_github_repo")`. The clone now runs on the worker
+  thread after the 202, so the patch would already have exited. Those tests
+  now poll the job *inside* the `with patch(...)` block.
+- `tests/test_api.py`: `_poll_job_until_done` moved above its first use; new
+  `_analyze_sample_repo_via_job()` helper (asserts 202 + `{"job_id"}`, polls,
+  returns the job); the end-to-end, embedder-mismatch (409), allow-mismatch
+  and unregistered-checkpoint tests use it. The end-to-end test also asserts
+  the result shape (`{session_id, embedder, graph}`, no `model_id`), that the
+  log has `[ingest]`/`[embed]` lines, and that `/intent` is a direct 200 with
+  no `job_id`. New: `test_analyze_responds_202_before_the_work_finishes`
+  (gates the real `ingest()` and checks the job is still queued/running with
+  no result) and `test_analyze_failure_is_reported_on_the_job_and_the_worker_survives`.
+- `tests/test_settings_and_github_source.py`: local `_poll_job_until_done`
+  (takes the client explicitly; duplicated rather than shared to avoid
+  cross-test-module imports); clone-wiring and HF-token tests poll inside the
+  patch. New: `test_train_rejects_an_invalid_github_url_before_cloning`,
+  `test_analyze_wellformed_url_whose_clone_fails_becomes_a_failed_job_not_a_400`,
+  `test_train_wellformed_url_whose_clone_fails_becomes_a_failed_job_not_a_400`.
+  The existing synchronous-400 tests (both given, malformed URL, zip-slip)
+  are unchanged.
+- `tests/test_embeddings.py`: new tests for per-batch `log_fn` lines, that
+  `log_fn` does not change the result, and that the load line is logged
+  *before* the real-embedder constructor (via a spy; no model download).
+
+#### Commands
+
+Apply the change (from the repo root; `analyze-job-queue.patch` was
+generated against the uploaded snapshot and dry-run-applied with `patch`):
+
+```bash
+patch -p1 --dry-run < analyze-job-queue.patch   # check first
+patch -p1 < analyze-job-queue.patch
+git status                                       # expect 13 modified files, nothing untracked
+```
+
+Backend tests (`pytest.ini` already excludes `model` and `real_repo` by
+default):
+
+```bash
+pytest tests/test_embeddings.py -v
+pytest tests/test_api.py tests/test_settings_and_github_source.py -v
+pytest tests/                                    # full default suite
+pytest tests/test_api.py -m real_repo            # optional, slow: the existing train e2e job-polling tests
+```
+
+Run the app (two terminals):
+
+```bash
+python run_api.py                    # or: uvicorn src.api.app:app --reload   (serves :8000)
+cd frontend && npm install && npm run dev
+```
+
+Frontend checks:
+
+```bash
+cd frontend
+npm run build                        # tsc -b && vite build - the real type-check against real React types
+npm run lint                         # oxlint
+```
+
+Exercise the job flow by hand, without the UI:
+
+```bash
+python -m zipfile -c sample_repo.zip sample_repo
+
+# zip, hash embedder -> {"job_id": "..."} immediately (HTTP 202)
+curl -i -F "repo=@sample_repo.zip" -F embedder=hash http://localhost:8000/api/analyze
+
+# poll it; when status is "done", result is {session_id, embedder, graph}
+curl http://localhost:8000/api/jobs/<job_id>
+
+# well-formed GitHub URL: also 202 -> job (watch the [clone] lines)
+curl -i -F "github_url=https://github.com/octocat/Hello-World" -F embedder=hash http://localhost:8000/api/analyze
+
+# malformed URL: immediate 400, no job
+curl -i -F "github_url=https://gitlab.com/not/github" http://localhost:8000/api/analyze
+
+# well-formed but nonexistent repo: 202, then the job ends "failed" with a not-found message
+curl -i -F "github_url=https://github.com/nobody/nothing" -F embedder=hash http://localhost:8000/api/analyze
+```
+
+Committed-bytecode check (this project hit it twice; the uploaded snapshot
+contained 32 `.pyc` files under `src/*/` and `tests/`, very likely tracked
+despite the `.gitignore` entry - the zip had no `.git`, so this could not be
+confirmed in the sandbox):
+
+```bash
+git ls-files | grep __pycache__                       # PowerShell: git ls-files | Select-String __pycache__
+git rm -r --cached -- $(git ls-files | grep __pycache__)   # only if the above printed anything
+git status                                             # re-check after any change to src/embeddings/ or src/intent/
+```
+
+#### Design consequences worth knowing
+
+- **Two different invalid-GitHub-URL behaviors now.** A malformed or
+  non-github.com URL is still an immediate synchronous 400. A well-formed
+  URL that can't actually be cloned (repo not found, too large, rate-limited
+  size check, clone timeout) can no longer be a 400, because the 202 has
+  already been sent: it surfaces as a `failed` job whose `error` carries the
+  same `GithubCloneError` message.
+- **Clone progress is coarse.** `clone_github_repo()` captures `git clone`'s
+  output rather than streaming it, so the log shows "cloning ..." then
+  "done" with nothing in between - a visible `running` state, not a progress
+  bar.
+- **`/api/analyze/{session_id}/intent` is unchanged and still synchronous.**
+  For `embedder=real`, `score_against_checkpoint()` builds a fresh
+  `IntentEncoder` per call whose CodeBERT is loaded lazily on first
+  `encode()`, so each real-embedder intent query likely pays a model load.
+  This is read from the code, not measured.
+- **Switching tabs unmounts the page** (`App.tsx`), dropping the polling and
+  the result. Pre-existing for Train; now true for Analyze too.
+
+#### Verification record
+
+Built in a sandbox without `fastapi`/`torch`/`pytest`, so the pytest suite
+has NOT been run against these changes.
+
+- **Run for real in the sandbox:** the embedder `log_fn` chain (real
+  `generate_embeddings`, only the `torch`/`transformers` imports stubbed);
+  the three new embedding tests, executed from the real test file with
+  `pytest` and the heavy imports shimmed; the real `app.py` + `jobs.py` +
+  `sessions.py` + `zip_utils.py` + `github_clone.py` driven through the real
+  handlers with `fastapi` and the ML modules stubbed (clone failure -> failed
+  job, malformed URL -> 400, shared-queue ordering, result shapes); an AST
+  check that `jobs.py` logic is unchanged; and a TypeScript type-check of the
+  changed frontend files against hand-written `react` stubs (with deliberate
+  type errors confirmed to be rejected).
+- **Written but not executed:** the rewritten and new tests in
+  `tests/test_api.py` and `tests/test_settings_and_github_source.py`.
+- **Still to confirm (yours):** the `pytest` runs above; `npm run build`
+  with real types; the Analyze page's polling UI in a real browser; both
+  invalid-GitHub-URL paths on Train and Analyze (malformed -> inline error;
+  well-formed-but-nonexistent -> failed-job message, no traceback); an
+  analyze submitted during a training run showing `queued` and then
+  proceeding; how long `Score intent` takes with `embedder=real`; and the
+  `git ls-files | grep __pycache__` result.
 - **Deferred, unchanged:** the React "uncontrolled input became controlled"
-  console warning is not fixed - the real component stack from the browser
-  console is needed first rather than patching a guess.
+  console warning is not fixed. A static read found every `useState` in
+  `TrainPage`/`AnalyzePage` already has a defined initial value, so the real
+  component stack from the browser console is needed before patching.
 
 ## Project completion status
 
-All 15 phases of the roadmap (Phase 15 itself an in-progress, sub-phased
-roadmap) are implemented, tested, and verified end-to-end against the
-`sample_repo` artifacts, the real, vendored `tenacity` repository, and now
-real, mined supervision from `tenacity`'s own release-note history:
+**All 15 phases are implemented.** The pipeline runs from repository
+ingestion to a web GUI that trains models, analyzes any repository and
+scores natural-language intents against its code graph.
 
-1-3. Ingestion → parsing → graph construction ✅ (globally-unique node
-     IDs at real-repo scale, Phase 11)
-4. CodeBERT node embeddings ✅
-6. Multi-relational R-GCN ✅
-7. Intent encoding & dual-encoder scoring ✅
-8. Contrastive training loop ✅
-9. Evaluation & ranking metrics ✅
-10. Experiments & ablations ✅
-11. Real codebase validation ✅
-12. Commit mining & interactive cartography ✅
-13. Mined-data training & real-embedder revalidation ✅
-14. DAG-orchestrated pipeline ✅ verified end-to-end on real hardware -
-    30/30 orchestrator tests, 185/185 full suite (0 skipped), a real
-    cold-start run against tenacity, and both caching scenarios (skip
-    on re-run, correctly re-run on cache invalidation) all confirmed.
-    Two bugs found by that real run were patched - see "Phase 14" for
-    the write-up and regression tests.
-15. Web GUI for training & blast-radius prediction 🚧 in progress - Sub-
-    phases 0-5 complete: Phase 14 bugfixes, `predict_pretrained()`, the
-    model registry (embedder-mismatch hard refusal, automatic held-out
-    MRR), the FastAPI backend (`/api/train`, `/api/models`, `/api/analyze`,
-    `/api/analyze/{id}/intent`, zip-slip-safe uploads, CORS), a full
-    Vite+React+TypeScript frontend (`frontend/`) with client-side graph
-    rendering (`react-force-graph-2d`, not Phase 12's static pyvis HTML -
-    see "Phase 15" for the reasoning), all confirmed against a real
-    browser (Sub-phase 4) - and now (Sub-phase 5) background jobs for
-    `/api/train` with a live per-epoch progress log, a GitHub-URL clone
-    alternative to zip upload (unlocking real git-log mining, two real
-    bugs found and fixed against the live GitHub API - see "Phase 15"),
-    and a settable HF token via a server-set httpOnly/Secure cookie.
-    Sub-phase 4's real-browser session also surfaced one genuine bug
-    automated testing hadn't caught - `/api/train` mishandling a zip
-    with a wrapper folder - found, root-caused, fixed, and given
-    regression tests; see "Phase 15" → "Bug found via real browser
-    testing." Sub-phase 5's own claims are verified as far as this
-    sandbox allows (full suite, a live subprocess git clone, mocked and
-    live-network tests) but NOT yet confirmed in a real browser - see
-    "Phase 15, Sub-phase 5"'s explicit "what still needs your browser"
-    list. Sub-phases 6-8 planned.
+| Phases | What was delivered |
+| --- | --- |
+| 1-3 | Ingestion, AST parsing, graph construction (globally unique node IDs at real-repo scale, Phase 11) |
+| 4-5 | CodeBERT node embeddings, graph + embeddings integration |
+| 6-8 | Multi-relational R-GCN, intent encoding and dual-encoder scoring, contrastive training loop |
+| 9-10 | Evaluation and ranking metrics; experiments and ablations |
+| 11 | Validation on a real codebase (`tenacity`) |
+| 12-13 | Commit / release-note mining, interactive cartography, mined-data training, real-embedder revalidation |
+| 14 | DAG-orchestrated, cache-aware pipeline with a unified CLI (30/30 orchestrator tests and a real cold-start run against `tenacity`; two bugs found by that run were patched, a third fixed afterwards) |
+| 15 | Web GUI: `predict_pretrained()`, model registry (embedder-mismatch refusal, automatic held-out MRR), FastAPI backend, React + TypeScript frontend, background jobs with live logs for `/api/train` **and** `/api/analyze`, GitHub-URL source (live-API bugs found and fixed), settable HF token via httpOnly cookie, zip-slip-safe uploads |
 
-Two open threads remain. Network access to `huggingface.co` is no longer
-the blocker it was in every sandbox this project was previously built in
-- the real run documented in "Phase 14" confirms it's available in this
-project's actual local environment - but neither open thread is resolved
-yet, because that run used `--embedder hash` (the CLI's default) for
-`embed`, not real CodeBERT: (1) sample_repo's real-CodeBERT result (MRR
-0.707 vs. 0.517 untrained) showed a much larger, cleaner separation than
-anything this project has measured offline at real-repo scale - whether
-that holds for tenacity is still unconfirmed one way or the other, and
-now requires only re-running with `--embedder real` rather than requiring
-new sandbox access; (2) Phase 13's
-multi-seed revalidation resolved *part* of this - the single-seed
-"training helps a lot" result was mostly noise - but left a real,
-unresolved question of its own: offline, "training beats no training" is
-a solid, three-seed-supported finding, while "the R-GCN's relational
-architecture beats simpler ablations" is not yet distinguishable from
-noise at this scale. What Phase 13 settled unambiguously, independent of
-any embedder: **training on real mined data clearly outperforms training
-on simulated per-file grouping** (MRR 0.351 vs. 0.052, with simulated
-training actually landing *below* the untrained baseline's 0.146) - the
-clearest, most decisive empirical result anywhere in this project. The
-repro commands in "Phase 13" above are the natural next step for
-everything still open.
+### Final acceptance checklist
+
+Each phase's write-up says exactly which of its checks were run in the
+environment that built it and which were not (several sandboxes lacked
+`torch`, `fastapi`, network access or a browser). This is the single
+consolidated list of what to run to close those out in one pass. Tick each
+box after running it.
+
+**Backend (needs `torch`, `fastapi`, `httpx`, `pytest`):**
+
+- [ ] `pytest tests/` - the full default suite (`model` and `real_repo` tests are excluded by `pytest.ini`), including the rewritten and new job-polling tests in `tests/test_api.py` and `tests/test_settings_and_github_source.py`, and the new `log_fn` tests in `tests/test_embeddings.py`
+- [ ] `pytest tests/test_settings_and_github_source.py -v` - includes the regression test for the `hf_token`-reaches-`/intent` fix, which was written but never executed
+- [ ] `pytest tests/test_api.py -m real_repo` - the slow train end-to-end job-polling tests
+- [ ] The three-run caching check from "Phase 14 -> Verification commands" - confirms the Bug 3 fix (a third `--all` run with nothing changed should `[skip]` everything)
+
+**Frontend (needs Node):**
+
+- [ ] `cd frontend && npm install && npm run build` - the type-check against real React types
+- [ ] `npm run lint`
+
+**Browser (backend on `:8000`, frontend on `:5173`):**
+
+- [ ] Analyze page: zip and GitHub URL, hash and real embedder - the job log grows and the session appears on completion
+- [ ] Invalid GitHub URL, on **Train and Analyze**: a malformed URL (`https://gitlab.com/x/y`) shows an immediate inline error; a well-formed but nonexistent repo (`https://github.com/nobody/nothing`) shows a failed job with a one-line message and no traceback
+- [ ] Queueing: start a train, then an analyze - the analyze shows `queued`, then proceeds
+- [ ] Train page: live per-epoch log, the zip / GitHub-URL toggle on both pages, the HF token bar, and an end-to-end `POST /api/train` with `github_url` driven through the UI
+- [ ] Whether the `Secure` HF-token cookie persists across requests on `http://localhost` in your browser
+- [ ] `Score intent` timing with `embedder=real` (see "Known limitations")
+
+**Repository hygiene:**
+
+- [ ] `git ls-files | grep __pycache__` prints nothing (if it does: `git rm -r --cached -- $(git ls-files | grep __pycache__)`); re-run it after any change under `src/embeddings/` or `src/intent/`, where committed bytecode has appeared twice before
+
+### Known limitations
+
+- **Python only**, on purpose - the aim was one language working reliably
+  before adding others.
+- **Limited training data.** The `tenacity` checkpoint trains on 51 mined
+  pairs from one narrow-domain (retry/resilience) repository. It picks up
+  retry / timeout / backoff associations; generalization to unrelated
+  codebases is unproven.
+- **What the experiments do and don't show.** Offline, "training beats no
+  training" is supported across three seeds, and "real mined data beats
+  simulated per-file grouping" is the clearest result in the project. "The
+  R-GCN's relational architecture beats simpler ablations" is *not*
+  distinguishable from noise at this scale.
+- **Real CodeBERT on `tenacity` is unconfirmed.** `sample_repo` showed a
+  large, clean separation with real CodeBERT (MRR 0.707 vs. 0.517
+  untrained), but the Phase 14 full-pipeline run used `--embedder hash`, so
+  whether that holds at `tenacity` scale is still an open question. The
+  check is a re-run with `--embedder real`:
+  `python main_pipeline.py --target real_repo/source/tenacity --all --embedder real`.
+- **Operational limits of the web app** (built for localhost):
+  - jobs and sessions live in memory and are lost on a restart;
+  - one shared worker runs one job at a time, so an analyze submitted during
+    a training run waits in `queued`;
+  - `git clone` output isn't streamed, so a clone shows "cloning..." then
+    "done" with nothing in between;
+  - GitHub sources are `github.com` only and subject to GitHub's API rate
+    limits;
+  - no auth, upload limits or scratch-directory cleanup;
+  - switching tabs in the GUI unmounts the page and drops an in-flight
+    result.
+- **`Score intent` with `embedder=real` is probably slow.**
+  `score_against_checkpoint()` builds a fresh `IntentEncoder` per call whose
+  CodeBERT loads lazily on first use, so each query likely reloads the model.
+  This is read from the code, not measured.
+- **One known frontend console warning**: React's "component changing an
+  uncontrolled input to be controlled". It is not fixed on purpose - a static
+  read found every `useState` in `TrainPage`/`AnalyzePage` already has a
+  defined initial value, so the real component stack from the browser console
+  is needed to find the cause rather than patching a guess.
+
+### Future work
+
+- **Sub-phase 6 remainder:** click-through node details, relation-type
+  filtering and saved views on the graph.
+- **Sub-phase 7:** multi-repo pretraining - `ModelTrainer` trains against one
+  fixed graph per instance, so broader generalization needs a real
+  training-loop extension.
+- **Sub-phase 8** (only if exposed beyond localhost): auth, upload limits,
+  scratch-dir cleanup, checkpoint storage limits.
+- **Cache the `IntentEncoder` per session**, so real-embedder intent queries
+  stop reloading CodeBERT.
+- **Stream `git clone` progress** into the job log, and persist jobs and
+  sessions across restarts.
+- **Real-embedder revalidation on `tenacity`** (command above), and more
+  mined pairs from additional repositories.
